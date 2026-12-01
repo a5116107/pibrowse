@@ -1,0 +1,29 @@
+# Project decisions
+
+## 2026-12-01 — Official PiBrowse Fork in the existing local directory
+
+The user asks to create GitHub repositories, synchronize local source and keep
+official Fork relationships, and explicitly includes both Fury and PiBrowse.
+The authenticated account is `a5116107`. The official PiBrowse repository is
+`aronhy/pibrowse`, not `furyteamtop/fury-antidetect-browser`: historical code
+attribution does not change the requested repository's official upstream.
+
+Create `https://github.com/a5116107/pibrowse` through GitHub's Fork API. The API
+confirms `fork=true`, both parent and source `aronhy/pibrowse`, public visibility
+inherited from the public source, and owner write/admin rights. Disable GitHub
+Actions before source pushes; no CI, Pages, release, package or deploy requested.
+
+The existing requested local directory was empty and not inside another Git
+repository. Initialize only that directory, fetch the owned Fork and official
+main, and materialize the original commit in place. Initial local/main,
+origin/main and upstream/main are all
+`c89bd5d9912a4da1c78cbb75ba042d3b541d59a0`. No second clone/worktree or assumed
+local customization is created. Fury's customized source stays in its own Fork.
+
+`origin` is the owned repository, `upstream` is the official fetch/review source
+with an intentionally invalid push URL; default pushes go to origin. This first
+custom commit records delivery policy only. Preserve license/NOTICE and all
+runtime behavior. Push without rewriting history and verify actual remote tip
+equality; a configured remote alone is not proof of synchronization. The user
+request does not authorize automatic upstream merging, application deployment,
+background synchronization jobs or signing identities.
