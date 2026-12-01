@@ -1,5 +1,12 @@
 # PiBrowse
 
+> **Maintained source fork:** [a5116107/pibrowse](https://github.com/a5116107/pibrowse),
+> forked directly from [aronhy/pibrowse](https://github.com/aronhy/pibrowse).
+> This checkout retains the official application source; only local delivery
+> documentation has been added. Upstream download links below refer to upstream
+> releases, not new builds from this fork. See [project state](docs/project/STATE.md)
+> for the confirmed source and synchronization boundary.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/pibrowse-logo-dark.png">
   <img src="assets/pibrowse-logo.png" alt="PiBrowse" width="420">

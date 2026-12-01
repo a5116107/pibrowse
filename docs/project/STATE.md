@@ -9,7 +9,8 @@ Officialbasec89bd5d9912a4da1c78cbb75ba042d3b541d59a0;initiallocal/fork/upstream
 tipsidentical. Existingdirectorywasempty;initialized/fetchedinplace,noextraClone.
 Onlydeliverydocsadded;noapplicationchanges,dependencyinstall,buildorlaunch.
 Actionsdisabled;noPages/PR/release/deploy/signing. AGPL/NOTICEretained.
-Nextcommitdeliverypolicy→pushownedmain→verifyactualremoteSHA/cleanstatus.
+Ownedmainpushed;actualremoteSHAequal,plainpushdryrunEverythingup-to-date.
+GitHubforkparent/default/actions+Cargo.tomlblob verified;finaldocs syncsamebranch.
 <!-- resume:end -->
 
 ## Goal and acceptance
@@ -27,6 +28,9 @@ Nextcommitdeliverypolicy→pushownedmain→verifyactualremoteSHA/cleanstatus.
 - Verification: Git ancestry/ref checks, documentation diff/link checks and
   actual remote SHA equality. This source synchronization does not establish
   Windows/Linux runtime support or a working installed PiBrowse application.
+- Initial owned source push and remote comparison passed. GitHub contents API
+  `Cargo.toml` blob equals the local blob. Default Git and GitHub CLI targets
+  point to this owned Fork; plain push dry run reports Everything up-to-date.
 
 ## Delivery boundary
 

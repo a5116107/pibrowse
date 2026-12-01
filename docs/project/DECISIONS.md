@@ -27,3 +27,10 @@ runtime behavior. Push without rewriting history and verify actual remote tip
 equality; a configured remote alone is not proof of synchronization. The user
 request does not authorize automatic upstream merging, application deployment,
 background synchronization jobs or signing identities.
+
+Initial owned main upload and actual remote SHA comparison pass; official
+application content stays byte equivalent to the recorded source, with only
+delivery documentation added. GitHub Cargo.toml blob matches the local object;
+plain push dry run is up-to-date, and the GitHub CLI default is the owned Fork.
+README now distinguishes this maintained source from upstream binary downloads.
+Final notes sync to the same main branch; no build or installed-runtime claim.
