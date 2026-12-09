@@ -12,7 +12,8 @@ Actionsdisabled;noPages/PR/release/deploy/signing. AGPL/NOTICEretained.
 CLI-exit-timezone local acceptance: 4 timezone tests pass; cargo check --locked passes.
 Diff review: resolver uses the launch upstream; checker request/data asserted locally.
 No real browser launched; formatting check reports repository-wide pre-existing drift.
-Next=review staged diff, commit owned paths, push origin/main, compare remote SHA/status.
+Ownedmainpushed;local/origin/main=1dcb38db5bfee8cc27373e9fb9b4f8e96001c18d.
+Task complete for this slice; worktree/index clean; no external wait.
 <!-- resume:end -->
 
 ## Goal and acceptance
