@@ -13,7 +13,10 @@ Previous CLI timezone task complete: 4 focused tests and cargo check --locked pa
 Parity inventory was reconciled before this feature; 51 local Markdown links checked.
 Browser import source/flow: Tauri commands + API + BrowserImport dialog + pure flow tests.
 Browser QA: desktop and 390px preview; success, encrypted-file notice and source-lock failure observed.
-Next=run final checks, remove QA harness/sidecar, commit/push, compare remote SHA/status.
+Feature commit 0ef0afa pushed to owned origin/main; QA harness and sidecar removed.
+Final checks: npm build, npm test (58 passed), cargo check -p fury-desktop --locked,
+and cargo test -p fury-agent import_browser::tests (5 passed).
+Next=commit this checkpoint, push, compare remote SHA/status, confirm clean worktree.
 <!-- resume:end -->
 
 ## Goal and acceptance
