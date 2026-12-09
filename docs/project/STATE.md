@@ -1,7 +1,7 @@
 # Project state
 
 <!-- resume:start -->
-Task=CLI-exit-timezone;scope=PiBrowse agent only;one existing checkout/main.
+Task=Parity-inventory-drift;scope=docs/08 and docs/16 factual status only;one checkout/main.
 UserconfirmedbothFuryandPiBrowse2026-12-01;owner=a5116107.
 origin=https://github.com/a5116107/pibrowse.git(publictrueFork).
 upstream=https://github.com/aronhy/pibrowse.git(fetchonly,pushdisabled).
@@ -9,12 +9,11 @@ Officialbasec89bd5d9912a4da1c78cbb75ba042d3b541d59a0;initiallocal/fork/upstream
 tipsidentical. Existingdirectorywasempty;initialized/fetchedinplace,noextraClone.
 Fork sync remains complete; this slice changes only the standalone CLI timezone resolution and tests/docs.
 Actionsdisabled;noPages/PR/release/deploy/signing. AGPL/NOTICEretained.
-CLI-exit-timezone local acceptance: 4 timezone tests pass; cargo check --locked passes.
-Diff review: resolver uses the launch upstream; checker request/data asserted locally.
-No real browser launched; formatting check reports repository-wide pre-existing drift.
-Behavior commit 1dcb38d and state-sync commit ede2446 pushed to owned origin/main.
-Post-push fetch confirmed matching local/remote tips; index and worktree clean.
-Task complete for this slice; worktree/index clean; no external wait.
+Previous CLI timezone task complete: 4 focused tests and cargo check --locked passed.
+Code commit 1dcb38d and state records pushed; final remote tip 013edf8 verified.
+Parity inventory reconciled: 51 local Markdown links checked, 0 missing; stale
+claims removed, current UI/agent boundaries and remaining gaps retained.
+Next=commit docs/state, push origin/main, compare remote SHA/status, then close this slice.
 <!-- resume:end -->
 
 ## Goal and acceptance
@@ -24,6 +23,12 @@ Task complete for this slice; worktree/index clean; no external wait.
   falls back to UTC with a warning. No new proxy route or checker is introduced.
 - Verification: focused Rust tests, agent build/check and static diff review;
   real browser launch remains environment-dependent.
+
+- The dated competitor inventories must distinguish complete user workflows from
+  agent-only primitives. Reconcile claims against current UI/backend and retain
+  unresolved feature gaps instead of marking them complete.
+- Verification: source path checks, stale-claim grep and Markdown link check;
+  no runtime behavior changed.
 
 - Create a real official PiBrowse Fork and keep this existing local directory
   synchronized with its owned source branch. The user also authorized the Fury

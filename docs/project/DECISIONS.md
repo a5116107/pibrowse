@@ -1,5 +1,17 @@
 # Project decisions
 
+## 2026-12-10 — Reconcile parity inventories with the shipped workflow
+
+The competitor gap tables had drifted: several rows still said that window
+sync, cookie warm-up, saved templates, profile stages, CSV/profile operations,
+batch proxy checks, team security, virtualization and exit consistency were
+missing even though the current UI and agent implement them. The reverse error
+also existed for Chrome/Edge/Brave import: the agent IPC exists, but no desktop
+workflow exposes it. `docs/08-competitors.md` and `docs/16-parity-and-beyond.md`
+now distinguish user-facing completion from agent-only primitives, preserve the
+remaining gaps, and use source paths that exist. This is a documentation
+reconciliation; no feature behavior or competitor scope was changed.
+
 ## 2026-12-10 — Standalone CLI follows the proxy exit timezone
 
 The desktop launch path already resolved timezone/country/location through
