@@ -241,6 +241,8 @@ fn main() {
             commands::save_blocklist,
             commands::delete_blocklist,
             commands::import_cookies,
+            commands::import_browsers,
+            commands::import_profile,
             commands::vendor_list,
             commands::vendor_profile,
             commands::delete_profile,

@@ -3490,6 +3490,22 @@ pub async fn vendor_profile(
     .await?)
 }
 
+/// Chromium-family browser profiles discovered on this machine.
+#[tauri::command]
+pub async fn import_browsers() -> R<serde_json::Value> {
+    Ok(crate::agent::call("import.browsers", serde_json::json!({})).await?)
+}
+
+/// Copy portable browser data into a newly-created local profile.
+#[tauri::command]
+pub async fn import_profile(profile_id: String, path: String) -> R<serde_json::Value> {
+    Ok(crate::agent::call(
+        "import.profile",
+        serde_json::json!({ "profile_id": profile_id, "path": path }),
+    )
+    .await?)
+}
+
 // ---- extensions and disk usage -------------------------------------------
 //
 // Four thin commands over IPC methods that have existed since 07.08.2026 and

@@ -1,19 +1,19 @@
 # Project state
 
 <!-- resume:start -->
-Task=Parity-inventory-drift;scope=docs/08 and docs/16 factual status only;one checkout/main.
+Task=Browser-profile-import;scope=desktop UI + agent IPC + parity inventory;one checkout/main.
 UserconfirmedbothFuryandPiBrowse2026-12-01;owner=a5116107.
 origin=https://github.com/a5116107/pibrowse.git(publictrueFork).
 upstream=https://github.com/aronhy/pibrowse.git(fetchonly,pushdisabled).
 Officialbasec89bd5d9912a4da1c78cbb75ba042d3b541d59a0;initiallocal/fork/upstream
 tipsidentical. Existingdirectorywasempty;initialized/fetchedinplace,noextraClone.
-Fork sync remains complete; this slice changes only the standalone CLI timezone resolution and tests/docs.
+Fork sync remains complete; this slice adds the local Chromium-family profile import workflow.
 Actionsdisabled;noPages/PR/release/deploy/signing. AGPL/NOTICEretained.
 Previous CLI timezone task complete: 4 focused tests and cargo check --locked passed.
-Code commit 1dcb38d and state records pushed; final remote tip 013edf8 verified.
-Parity inventory reconciled: 51 local Markdown links checked, 0 missing; stale
-claims removed, current UI/agent boundaries and remaining gaps retained.
-Next=commit docs/state, push origin/main, compare remote SHA/status, then close this slice.
+Parity inventory was reconciled before this feature; 51 local Markdown links checked.
+Browser import source/flow: Tauri commands + API + BrowserImport dialog + pure flow tests.
+Browser QA: desktop and 390px preview; success, encrypted-file notice and source-lock failure observed.
+Next=run final checks, remove QA harness/sidecar, commit/push, compare remote SHA/status.
 <!-- resume:end -->
 
 ## Goal and acceptance
@@ -24,11 +24,11 @@ Next=commit docs/state, push origin/main, compare remote SHA/status, then close 
 - Verification: focused Rust tests, agent build/check and static diff review;
   real browser launch remains environment-dependent.
 
-- The dated competitor inventories must distinguish complete user workflows from
-  agent-only primitives. Reconcile claims against current UI/backend and retain
-  unresolved feature gaps instead of marking them complete.
-- Verification: source path checks, stale-claim grep and Markdown link check;
-  no runtime behavior changed.
+- Local Chrome/Edge/Brave/Chromium import must create fresh local identities,
+  leave the source untouched, report encrypted files, and continue after one
+  source failure. Proxies remain a separate explicit setup step.
+- Verification: TypeScript build/tests, Tauri cargo check, agent import tests,
+  pure flow tests and real-browser preview at desktop/mobile widths.
 
 - Create a real official PiBrowse Fork and keep this existing local directory
   synchronized with its owned source branch. The user also authorized the Fury

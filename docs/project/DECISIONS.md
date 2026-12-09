@@ -1,5 +1,18 @@
 # Project decisions
 
+## 2026-12-10 — Desktop Chromium profile import uses portable data only
+
+The agent already had source discovery and copy primitives, but the product had
+no desktop entry point. The new local-only dialog discovers Chrome, Edge, Brave
+and Chromium profiles, creates a fresh PiBrowse identity per selected source,
+chooses a compatible host-OS persona, and copies portable history/bookmarks/site
+storage without changing the source. Source-key encrypted cookies, passwords
+and related files are deliberately skipped and counted in the result; proxies
+are not inferred or copied. A failed source is shown as a partial result and
+does not stop later sources. The flow is covered by pure TypeScript tests and a
+real-browser preview at desktop and 390px widths. Team profiles remain out of
+scope because their sealed proxy/data path needs a separate server workflow.
+
 ## 2026-12-10 — Reconcile parity inventories with the shipped workflow
 
 The competitor gap tables had drifted: several rows still said that window

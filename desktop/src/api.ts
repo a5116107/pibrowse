@@ -455,6 +455,24 @@ export interface VendorDetail {
   cookie_note?: string | null;
 }
 
+export interface BrowserSource {
+  kind: string;
+  label: string;
+  profiles: BrowserProfile[];
+}
+
+export interface BrowserProfile {
+  dir: string;
+  name: string;
+  path: string;
+}
+
+export interface BrowserImportReport {
+  files: number;
+  bytes: number;
+  cookies_skipped: number;
+}
+
 export interface Persona {
   id: string;
   os: string;
@@ -1305,6 +1323,14 @@ export const api = {
     cmd<VendorProfile[]>("vendor_list", { vendor, token, base }),
   vendorProfile: (vendor: Vendor, token: string, base: string | null, profile: VendorProfile): Promise<VendorDetail> =>
     cmd<VendorDetail>("vendor_profile", { vendor, token, base, profile }),
+  /** Discover Chromium-family profiles on this machine. Local-only. */
+  browserSources: (): Promise<BrowserSource[]> =>
+    isDesktop ? cmd<BrowserSource[]>("import_browsers") : Promise.resolve([]),
+  /** Copy one source profile into an already-created local PiBrowse profile. */
+  importBrowser: (profileId: string, path: string): Promise<BrowserImportReport> =>
+    isDesktop
+      ? cmd<BrowserImportReport>("import_profile", { profileId, path })
+      : Promise.reject(new ApiError(0, "Browser import is available in the desktop app.")),
   // ---- synchronised windows ---------------------------------------------
 
   /** Start mirroring between these profiles. Ones not open are launched with

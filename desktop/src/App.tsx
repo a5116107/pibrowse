@@ -29,6 +29,7 @@ import { Sidebar, type View } from "./components/Sidebar";
 import { ShareDialog } from "./components/ShareDialog";
 import { CsvImport } from "./components/CsvImport";
 import { AntidetectImport } from "./components/AntidetectImport";
+import { BrowserImport } from "./components/BrowserImport";
 import { IconButton } from "./components/Icon";
 import { useTheme } from "./theme";
 import { assess, exitSharing } from "./consistency";
@@ -273,6 +274,7 @@ export function App() {
   const [notice, setNotice] = useState<{ text: string; forProfile: string | null } | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [browserImport, setBrowserImport] = useState(false);
   /** Which settings tab opens. "Connect a server" in Users means the team
    *  tab; it opened on General, one more click away from the only field that
    *  matters there, and a tester could not find where to sign in (14.10.2026). */
@@ -1356,7 +1358,7 @@ export function App() {
                 Making MANY is a different decision and does belong here: it is
                 the one people reach for after the first few profiles, and it
                 acts on the project this toolbar is already filtering. */}
-            {/* The three ways to get many profiles at once, in one menu: three
+            {/* The four ways to get profiles at once, in one menu: separate
                 buttons of their own pushed the filters and Refresh onto a
                 second line at an ordinary window width (14.10.2026).
 
@@ -1375,12 +1377,14 @@ export function App() {
                 if (v === "many") setBulk(null);
                 else if (v === "csv") setCsv(true);
                 else if (v === "antidetect") setGologin(true);
+                else if (v === "browser") setBrowserImport(true);
               }}
             >
               <option value="">{t("bar.addMany")}</option>
               <option value="many">{t("bp.button")}</option>
               {importsHere && <option value="csv">{t("csv.button")}</option>}
               {importsHere && <option value="antidetect">{t("gl.button")}</option>}
+              {importsHere && <option value="browser">{t("browserImport.button")}</option>}
             </Select>
             <input
               className="search"
@@ -1944,6 +1948,14 @@ export function App() {
             projectId={active?.origin === "local" ? active.id : null}
             onDone={() => void refreshProfiles()}
             onClose={() => setGologin(false)}
+          />
+        )}
+
+        {browserImport && (
+          <BrowserImport
+            projectId={active?.origin === "local" ? active.id : null}
+            onDone={() => void refreshProfiles()}
+            onClose={() => setBrowserImport(false)}
           />
         )}
 

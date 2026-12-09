@@ -809,9 +809,11 @@ Mac (M5). Результат оказался и слабее, и сильнее
 - [x] **Групповая смена прокси** — общий выход, уникальное распределение свободных
       прокси или снятие назначения через панель выделения ([16, пункт 5.7](16-parity-and-beyond.md))
 - [x] Импорт/экспорт cookies (`agent/src/cookies.rs`, `Cookies.tsx`)
-- [ ] Импорт из Chrome/Edge/Brave — агент умеет обнаружить и прочитать профиль
-      (`agent/src/import_browser.rs`, IPC `import.browsers`/`import.profile`), но
-      отдельного пользовательского диалога в приложении нет
+- [x] Импорт из Chrome/Edge/Brave/Chromium — диалог `BrowserImport.tsx` обнаруживает
+      источники через IPC `import.browsers`, создаёт новые локальные среды с
+      новым seed/изображением устройства и копирует переносимые данные через
+      `import.profile`; источник не изменяется, зашифрованные Cookie/логины
+      показываются как пропущенные
 - [x] Импорт профилей из антидетект-браузеров — GoLogin, Dolphin, AdsPower,
       Undetectable, Kameleo и Vision (`AntidetectImport.tsx`); переносит доступные
       данные и cookies, но не переносит исходную fingerprint-конфигурацию
