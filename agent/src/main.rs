@@ -223,9 +223,11 @@ async fn cmd_launch(args: &[String]) -> anyhow::Result<()> {
     // Start the exit first. The timezone a profile reports has to match where it
     // actually leaves the network (docs/05), so the proxy has to exist before
     // the config is derived, not after.
+    let mut exit_upstream: Option<Upstream> = None;
     let relay = match opt("--proxy") {
         Some(url) => {
             let upstream = parse_upstream(&url)?;
+            exit_upstream = Some(upstream.clone());
             tracing::info!(?upstream, "starting relay");
             let relay = Relay::new(upstream);
             let start_page = relay.start_url();
@@ -267,11 +269,42 @@ async fn cmd_launch(args: &[String]) -> anyhow::Result<()> {
         _ => fury_shared::locale::ui_locale_for(languages.first().map(|s| s.as_str())),
     };
 
+    let explicit_timezone = opt("--timezone");
+    let timezone = if let Some(timezone) = explicit_timezone
+        .filter(|value| !value.trim().is_empty())
+    {
+        timezone
+    } else {
+        let started = std::time::Instant::now();
+        match ipc::Agent::resolve_exit(exit_upstream.clone(), None).await {
+            Ok(facts) => {
+                let has_valid_timezone = facts
+                    .timezone
+                    .as_deref()
+                    .and_then(valid_iana_timezone)
+                    .is_some();
+                let timezone = effective_timezone(None, facts.timezone);
+                if !has_valid_timezone {
+                    tracing::warn!(
+                        elapsed_ms = started.elapsed().as_millis() as u64,
+                        "launching with UTC: the exit checker returned no valid IANA timezone"
+                    );
+                }
+                timezone
+            }
+            Err(error) => {
+                tracing::warn!(
+                    elapsed_ms = started.elapsed().as_millis() as u64,
+                    error = format!("{error:#}"),
+                    "launching with UTC: the exit checker did not answer"
+                );
+                "UTC".into()
+            }
+        }
+    };
+
     let ctx = fury_shared::persona::ProfileContext {
-        // TODO: resolve from the relay's effective exit IP, per docs/05. Until
-        // that lands the operator has to say, and a mismatch is on them. The
-        // launch path in ipc.rs does resolve it; this is the bare CLI.
-        timezone: opt("--timezone").unwrap_or_else(|| "Europe/Berlin".into()),
+        timezone,
         languages,
         ui_locale: ui_locale.clone(),
         // The bare CLI resolves no exit; --geo takes "lat,lng" for testing one
@@ -424,6 +457,127 @@ async fn cmd_launch(args: &[String]) -> anyhow::Result<()> {
     let status = tokio::task::spawn_blocking(move || child.wait()).await??;
     tracing::info!(?status, "core exited");
     Ok(())
+}
+
+/// The CLI follows the same fail-closed rule as a stored profile: an explicit
+/// operator choice wins, then the checker answer, and UTC is the honest last
+/// resort. Keeping this pure makes the precedence testable without a network.
+fn effective_timezone(explicit: Option<String>, detected: Option<String>) -> String {
+    explicit
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| detected.and_then(|value| valid_iana_timezone(&value).map(str::to_owned)))
+        .unwrap_or_else(|| "UTC".into())
+}
+
+fn valid_iana_timezone(value: &str) -> Option<&str> {
+    let value = value.trim();
+    (!value.is_empty() && value.parse::<chrono_tz::Tz>().is_ok()).then_some(value)
+}
+
+#[cfg(test)]
+mod timezone_tests {
+    use super::{effective_timezone, valid_iana_timezone};
+
+    #[test]
+    fn explicit_cli_timezone_wins_over_exit_detection() {
+        assert_eq!(
+            effective_timezone(Some("Asia/Tokyo".into()), Some("Europe/Berlin".into())),
+            "Asia/Tokyo"
+        );
+    }
+
+    #[test]
+    fn detected_exit_timezone_replaces_the_old_bare_cli_default() {
+        assert_eq!(
+            effective_timezone(None, Some("America/New_York".into())),
+            "America/New_York"
+        );
+    }
+
+    #[test]
+    fn missing_or_blank_timezone_fails_closed_to_utc() {
+        assert_eq!(effective_timezone(None, None), "UTC");
+        assert_eq!(
+            effective_timezone(Some("  ".into()), Some("  ".into())),
+            "UTC"
+        );
+        assert_eq!(valid_iana_timezone("UTC"), Some("UTC"));
+        assert_eq!(
+            effective_timezone(None, Some("not/an-iana-zone".into())),
+            "UTC"
+        );
+    }
+
+    #[tokio::test]
+    async fn cli_exit_lookup_reuses_the_upstream_proxy_and_checker_response() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let checker = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let checker_port = checker.local_addr().unwrap().port();
+        let checker_task = tokio::spawn(async move {
+            let (mut socket, _) = checker.accept().await.unwrap();
+            let mut request = Vec::new();
+            let mut byte = [0u8; 1];
+            while !request.ends_with(b"\r\n\r\n") {
+                socket.read_exact(&mut byte).await.unwrap();
+                request.push(byte[0]);
+            }
+            assert!(
+                String::from_utf8_lossy(&request).starts_with("GET /json HTTP/1.1"),
+                "unexpected checker request: {}",
+                String::from_utf8_lossy(&request)
+            );
+            let body = br#"{"ip":"192.0.2.44","country":"US","timezone":"America/Chicago","loc":"41.88,-87.63"}"#;
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+            socket.write_all(body).await.unwrap();
+            socket.shutdown().await.unwrap();
+        });
+
+        let proxy = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let proxy_port = proxy.local_addr().unwrap().port();
+        let proxy_task = tokio::spawn(async move {
+            let (mut client, _) = proxy.accept().await.unwrap();
+            let mut request = Vec::new();
+            let mut byte = [0u8; 1];
+            while !request.ends_with(b"\r\n\r\n") {
+                client.read_exact(&mut byte).await.unwrap();
+                request.push(byte[0]);
+            }
+            assert!(String::from_utf8_lossy(&request).starts_with("CONNECT exit.test:80 "));
+            client
+                .write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                .await
+                .unwrap();
+            let mut exit = tokio::net::TcpStream::connect(("127.0.0.1", checker_port))
+                .await
+                .unwrap();
+            // The client may reset its half after consuming a Connection: close
+            // response; the response itself is the assertion, not a clean TCP
+            // teardown on every platform.
+            let _ = tokio::io::copy_bidirectional(&mut client, &mut exit).await;
+        });
+
+        let upstream = crate::parse_upstream(&format!("http://127.0.0.1:{proxy_port}")).unwrap();
+        // A public-looking hostname makes the relay use the upstream proxy;
+        // the fixture proxy maps it to the loopback checker below.
+        let checker_url = "http://exit.test/json";
+        let facts = crate::ipc::Agent::resolve_exit(Some(upstream), Some(checker_url))
+            .await
+            .unwrap_or_else(|error| panic!("resolve exit fixture failed: {error:#}"));
+        assert_eq!(effective_timezone(None, facts.timezone), "America/Chicago");
+        assert_eq!(facts.country.as_deref(), Some("US"));
+        assert_eq!(facts.location.as_deref(), Some("41.88,-87.63"));
+        checker_task.await.unwrap();
+        proxy_task.await.unwrap();
+    }
 }
 
 /// Where the core binary is, if it can be found.

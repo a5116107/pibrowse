@@ -1,19 +1,27 @@
 # Project state
 
 <!-- resume:start -->
-Task=GitHubFork/source-sync;scope=PiBrowseonly;oneexistingcheckout/main.
+Task=CLI-exit-timezone;scope=PiBrowse agent only;one existing checkout/main.
 UserconfirmedbothFuryandPiBrowse2026-12-01;owner=a5116107.
 origin=https://github.com/a5116107/pibrowse.git(publictrueFork).
 upstream=https://github.com/aronhy/pibrowse.git(fetchonly,pushdisabled).
 Officialbasec89bd5d9912a4da1c78cbb75ba042d3b541d59a0;initiallocal/fork/upstream
 tipsidentical. Existingdirectorywasempty;initialized/fetchedinplace,noextraClone.
-Onlydeliverydocsadded;noapplicationchanges,dependencyinstall,buildorlaunch.
+Fork sync remains complete; this slice changes only the standalone CLI timezone resolution and tests/docs.
 Actionsdisabled;noPages/PR/release/deploy/signing. AGPL/NOTICEretained.
-Ownedmainpushed;actualremoteSHAequal,plainpushdryrunEverythingup-to-date.
-GitHubforkparent/default/actions+Cargo.tomlblob verified;finaldocs syncsamebranch.
+CLI-exit-timezone local acceptance: 4 timezone tests pass; cargo check --locked passes.
+Diff review: resolver uses the launch upstream; checker request/data asserted locally.
+No real browser launched; formatting check reports repository-wide pre-existing drift.
+Next=review staged diff, commit owned paths, push origin/main, compare remote SHA/status.
 <!-- resume:end -->
 
 ## Goal and acceptance
+
+- CLI launch must follow the effective proxy exit timezone through the existing
+  checker; explicit `--timezone` wins and failed/missing/invalid IANA detection
+  falls back to UTC with a warning. No new proxy route or checker is introduced.
+- Verification: focused Rust tests, agent build/check and static diff review;
+  real browser launch remains environment-dependent.
 
 - Create a real official PiBrowse Fork and keep this existing local directory
   synchronized with its owned source branch. The user also authorized the Fury
@@ -23,8 +31,8 @@ GitHubforkparent/default/actions+Cargo.tomlblob verified;finaldocs syncsamebranc
 - Local `main` tracks `origin/main`; default pushes target the owned Fork.
   `upstream` is for fetch/review and has an intentionally invalid push URL.
 - Original source baseline is `c89bd5d9912a4da1c78cbb75ba042d3b541d59a0`.
-  Changes in this delivery are documentation only. Original license, NOTICE,
-  source history, runtime endpoints and update behavior remain unchanged.
+  Fork documentation remains intact; the current CLI slice is limited to
+  exit-timezone resolution and does not change the relay protocol or storage.
 - Verification: Git ancestry/ref checks, documentation diff/link checks and
   actual remote SHA equality. This source synchronization does not establish
   Windows/Linux runtime support or a working installed PiBrowse application.

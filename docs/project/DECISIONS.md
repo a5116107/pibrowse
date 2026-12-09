@@ -1,5 +1,16 @@
 # Project decisions
 
+## 2026-12-10 — Standalone CLI follows the proxy exit timezone
+
+The desktop launch path already resolved timezone/country/location through
+`Agent::resolve_exit`, while `fury-agent launch` still hardcoded
+`Europe/Berlin`. That was a reachable identity mismatch for anyone using the
+CLI with a non-European proxy. The CLI now reuses the same resolver through the
+same upstream before deriving the persona. Explicit `--timezone` remains an
+operator override; an absent or invalid checker answer logs a warning and uses
+UTC rather than a fabricated local zone. No second checker, direct fallback or
+database change was added.
+
 ## 2026-12-01 — Official PiBrowse Fork in the existing local directory
 
 The user asks to create GitHub repositories, synchronize local source and keep
