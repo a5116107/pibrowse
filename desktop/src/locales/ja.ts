@@ -786,7 +786,7 @@ export const ja: Record<Key, string> = {
   "px.rotated": "プロバイダーが受け付けました。もう一度確認すると、新しい出口が分かります。",
   "px.checker": "IP チェッカー",
   "px.checkerDefault": "既定 (ipinfo.io)",
-  "px.checkerHint": "このプロキシの存在を ipinfo.io に知らせたくない場合以外は、空欄のままにしてください。ip、country、city、timezone を含む JSON を返す URL なら使えます。MaxMind の .mmdb ファイルのフルパスも指定できます。その場合も出口アドレスはプロキシ経由で取得され、国、都市、タイムゾーンはファイルから取得されます。",
+  "px.checkerHint": "ip、country、city、timezone を含む JSON を返す URL、または互換性のある .mmdb ファイルのパスを指定します。出口 IP は引き続きプロキシ経由で検査サービスから取得し、ローカルデータは含まれる項目だけを置き換えます。DB-IP City Lite は CC BY 4.0 です。DB-IP.com を出典として記載してください。",
   "px.configure": "設定",
   "px.newInline": "新規プロキシ…",
   "px.saved": "保存しました",

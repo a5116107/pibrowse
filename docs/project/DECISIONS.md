@@ -1,5 +1,26 @@
 # Project decisions
 
+## 2026-12-10 — Current delivery targets Windows only
+
+The user narrowed the active environment requirement to Windows; other
+environments are not needed for the current delivery. Keep existing macOS/Linux
+code, documentation, and historical results intact. Defer Intel Mac builds and
+the macOS self-hosted runner without marking either complete. Limit ongoing
+runtime acceptance and the 28–48 additional real-machine persona target to
+Windows. Windows work such as the EV signing dependency remains in scope.
+
+## 2026-12-10 — Use DB-IP City Lite as an optional local MMDB
+
+Choose the monthly DB-IP City Lite MMDB under CC BY 4.0, with attribution to
+DB-IP, as the optional local source for country, city, and coordinates. Its
+Lite edition has no timezone field; keep the configured checker as the source
+of the exit IP and IANA timezone, and let existing per-field fallback fill
+missing values. The user supplies the downloaded file path. Do not bundle the
+database or fetch it in the background; update by manually replacing the file.
+This avoids a subscription, stored account token, and runtime data downloads.
+Source, fields, license, and distribution strategy are selected; downloading
+and loading the file on Windows remains unverified.
+
 ## 2026-12-10 — Provider API import stays manual and uses the existing importer
 
 The operator supplied fixed request shapes for 1024Proxy and BestGo and chose

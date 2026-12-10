@@ -786,7 +786,7 @@ export const hi: Record<Key, string> = {
   "px.rotated": "प्रोवाइडर ने स्वीकार किया। नया एग्ज़िट देखने के लिए फिर जाँचें।",
   "px.checker": "IP चेकर",
   "px.checkerDefault": "डिफ़ॉल्ट (ipinfo.io)",
-  "px.checkerHint": "खाली छोड़ें, जब तक आप ipinfo.io को यह नहीं बताना चाहते कि यह प्रॉक्सी है। ip, country, city और timezone वाला JSON लौटाने वाला कोई भी URL चलेगा। या MaxMind .mmdb फ़ाइल का पूरा पाथ: एग्ज़िट पता तब भी प्रॉक्सी से पूछा जाता है, और देश, शहर और टाइम ज़ोन फ़ाइल से आते हैं।",
+  "px.checkerHint": "ip, country, city और timezone वाला JSON लौटाने वाला URL या संगत .mmdb फ़ाइल का पाथ दें। एग्ज़िट IP अब भी प्रॉक्सी के ज़रिए जाँच सेवा से मिलता है; स्थानीय डेटा केवल मौजूद फ़ील्ड को बदलता है। DB-IP City Lite CC BY 4.0 के अंतर्गत है; DB-IP.com को श्रेय दें।",
   "px.configure": "कॉन्फ़िगर करें",
   "px.newInline": "नई प्रॉक्सी…",
   "px.saved": "सेव हुआ",

@@ -1,16 +1,14 @@
 # Project state
 
 <!-- resume:start -->
-Task=Supplier-API-import + Desktop-code-splitting + competitor captures;status=local-complete/external-waits;scope=providers, dead-code cleanup, lazy pages/locales, Camoufox/fingerprint-chromium;repo=pibrowse/main.
-User authorized both official forks and ongoing local commit/push to owned origin; owner=a5116107. origin=a5116107/pibrowse; upstream=aronhy/pibrowse (fetch only); base=c89bd5d9912a4da1c78cbb75ba042d3b541d59a0.
-No Pages/PR/release/deploy/signing; AGPL/NOTICE retained. Earlier fork sync and Chromium import remain delivered.
-Providers: user-supplied 1024Proxy/BestGo, manual; no credentials/arbitrary URL; system proxy; direct DNS checked; no redirects/retries; 20s/256KiB; shared parser/storage; errors redacted.
-Latest: desktop 60/60; entry 409.03 kB/gzip 133.21 (base 2,286.92; warning gone); zh startup verified. Camoufox159 + fingerprint-chromium150 captures, nine contexts each; gates show Camoufox locale/canvas/scrollbar and Chromium Widevine findings. Rust desktop57/check, parser14, agent299 pass/0 fail/3 ignored; build clean.
-Preview: provider samples saved; Chinese network error; 390px modal 366.6px/no overflow. No live supplier request, quota use, credentials or exit check.
-Removed unused runtime code and platform-scoped fields; obsolete identifiers grep clean. Agent stand-in/probe/relay tests now match Windows behavior.
-Host blocked cleanup of `%TEMP%/fury-probe-test` (17B), `fury-probe-test-269932` (19B) and empty `playwright-artifacts-OISDTy` (0B). Owner=host; release=permit exact removal; no alternate cleanup.
-Next: operator manually extracts via Proxies > Import proxies > Provider API, then Check all; owner=operator; release=redacted result + observed exit. No auto-fetch/retry.
-Frontier=6 waits: Intel Mac/build (maintainer); macOS runner (owner); V8 0301 source/design (core team); real personas (contributors); GeoIP data/license/update (project owner); EV certificate (release owner). Each needs its named resource, decision, or check.
+Task=Windows-only + GeoIP;status=local verified/runtime waits;repo=pibrowse/main.
+Windows x64 is the only current acceptance target. Preserve other OS code/results; Intel Mac build and macOS runner are deferred, not complete.
+User authorized local commits/push to origin; origin=a5116107/pibrowse; upstream=aronhy/pibrowse fetch-only; base=c89bd5d9912a4da1c78cbb75ba042d3b541d59a0. No PR/release/deploy/signing; retain AGPL/NOTICE.
+GeoIP: DB-IP City Lite MMDB selected, CC BY 4.0 with attribution; manual monthly replacement; no bundled/auto-download data. No timezone field: checker supplies exit IP/IANA zone. Source policy and 15-language hint updated.
+Verification: desktop npm run build passed (408.98 kB/gzip 133.24); 15 locale hints, 5 Markdown links, git diff --check, state budget passed. Prior desktop60, Rust desktop57/parser14/agent299 pass; nine-context browser captures retain Chromium Widevine and Camoufox locale/canvas/scrollbar findings.
+GeoIP runtime file load: HEAD requests to official DB-IP MMDB via Invoke-WebRequest and curl.exe failed TLS/SChannel after HTTP CONNECT. No certificate bypass. Owner=host/network; release=trusted TLS path or a locally supplied official DB file.
+Provider API is manual (1024Proxy/BestGo); no live supplier request, quota use, credentials or exit check. Temp cleanup of %TEMP%/fury-probe-test (17B), fury-probe-test-269932 (19B), empty playwright-artifacts-OISDTy (0B) was blocked by host policy; owner=host, release=permit exact removal.
+Current waits=4: V8 0301 source/design (core team); 28–48 real Windows personas (contributors); Windows EV certificate (release owner); GeoIP Windows file load (host/network). Deferred=Intel Mac build/macOS runner. Other waits: supplier live result/exit (operator); exact temp cleanup permission (host). Next=Windows MMDB load after trusted TLS/local file; otherwise await V8 source, 28–48 real Windows profiles, EV cert, operator result, host cleanup permission.
 <!-- resume:end -->
 
 ## Goal and acceptance
@@ -33,14 +31,17 @@ Frontier=6 waits: Intel Mac/build (maintainer); macOS runner (owner); V8 0301 so
   Chinese locale at startup and the locale module returned the Chinese label;
   authenticated/local-profile flows still require the app backend and were not
   exercised in this preview.
-- Local GeoIP MMDB path support already exists in `agent/src/geoip.rs` and is
-  used by both proxy checks and exit resolution. No licensed database is shipped
-  or updated by the app; the IP itself still comes from the configured checker.
+- Local GeoIP MMDB path support already exists in agent/src/geoip.rs and is
+  used by both proxy checks and exit resolution. DB-IP City Lite is selected
+  for country/city/coordinates under CC BY 4.0; manual file replacement,
+  attribution and checker-supplied IANA timezone are documented. No database is
+  bundled or auto-downloaded; live Windows file loading remains unverified.
 - Competitor captures on the Windows host are retained only under the ignored
   `tools/detect-suite/baselines/` path. The 1.33 GiB Camoufox cache and the
   fingerprint-chromium 150 ZIP/extraction are reusable under `%LOCALAPPDATA%\PiBrowse\ResearchBrowsers`.
-- Global roadmap has 6 remaining environment/decision dependencies recorded in
-  the resume checkpoint; do not close them without their stated evidence.
+- Current runtime and platform acceptance is Windows x64 only. Existing macOS
+  code and results are preserved; Intel Mac and macOS runner work is deferred,
+  not complete. The roadmap checkpoint lists four current Windows/general waits.
 
 - Create a real official PiBrowse Fork and keep this existing local directory
   synchronized with its owned source branch. The user also authorized the Fury
@@ -54,7 +55,8 @@ Frontier=6 waits: Intel Mac/build (maintainer); macOS runner (owner); V8 0301 so
   exit-timezone resolution and does not change the relay protocol or storage.
 - Verification: Git ancestry/ref checks, documentation diff/link checks and
   actual remote SHA equality. This source synchronization does not establish
-  Windows/Linux runtime support or a working installed PiBrowse application.
+  Windows runtime support or a working installed PiBrowse application; Linux
+  runtime support is outside the current delivery scope.
 - Initial owned source push and remote comparison passed. GitHub contents API
   `Cargo.toml` blob equals the local blob. Default Git and GitHub CLI targets
   point to this owned Fork; plain push dry run reports Everything up-to-date.

@@ -786,7 +786,7 @@ export const pt: Record<Key, string> = {
   "px.rotated": "O provedor aceitou. Verifique de novo para ver a nova saída.",
   "px.checker": "Verificador de IP",
   "px.checkerDefault": "padrão (ipinfo.io)",
-  "px.checkerHint": "Deixe vazio, a menos que prefira não informar ao ipinfo.io que este proxy existe. Qualquer URL que retorne JSON com ip, country, city e timezone serve. Ou o caminho completo de um arquivo .mmdb da MaxMind: o endereço de saída ainda é consultado pelo proxy, e país, cidade e fuso horário vêm do arquivo.",
+  "px.checkerHint": "Use uma URL que retorne JSON com ip, country, city e timezone, ou o caminho de um .mmdb compatível. O serviço de verificação continua fornecendo o IP de saída pelo proxy; os dados locais substituem apenas os campos existentes. DB-IP City Lite usa CC BY 4.0; dê crédito a DB-IP.com.",
   "px.configure": "Configurar",
   "px.newInline": "Novo proxy…",
   "px.saved": "Salvo",

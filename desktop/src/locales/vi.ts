@@ -786,7 +786,7 @@ export const vi: Record<Key, string> = {
   "px.rotated": "Nhà cung cấp đã chấp nhận. Hãy kiểm tra lại để thấy lối ra mới.",
   "px.checker": "Công cụ kiểm tra IP",
   "px.checkerDefault": "mặc định (ipinfo.io)",
-  "px.checkerHint": "Để trống trừ khi bạn không muốn cho ipinfo.io biết proxy này tồn tại. URL nào trả về JSON có ip, country, city và timezone đều dùng được. Hoặc đường dẫn đầy đủ tới tệp MaxMind .mmdb: địa chỉ lối ra vẫn được hỏi qua proxy, còn quốc gia, thành phố và múi giờ lấy từ tệp.",
+  "px.checkerHint": "Dùng URL trả về JSON có ip, country, city và timezone, hoặc đường dẫn tới tệp .mmdb tương thích. IP đầu ra vẫn do dịch vụ kiểm tra cung cấp qua proxy; dữ liệu cục bộ chỉ thay thế các trường có trong tệp. DB-IP City Lite theo giấy phép CC BY 4.0; hãy ghi nguồn DB-IP.com.",
   "px.configure": "Cấu hình",
   "px.newInline": "Proxy mới…",
   "px.saved": "Đã lưu",

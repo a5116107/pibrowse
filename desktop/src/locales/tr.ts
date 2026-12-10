@@ -786,7 +786,7 @@ export const tr: Record<Key, string> = {
   "px.rotated": "Sağlayıcı kabul etti. Yeni çıkışı görmek için yeniden denetleyin.",
   "px.checker": "IP denetleyicisi",
   "px.checkerDefault": "varsayılan (ipinfo.io)",
-  "px.checkerHint": "Bu proxy'nin var olduğunu ipinfo.io'ya söylemek istemiyorsanız dışında boş bırakın. ip, country, city ve timezone içeren JSON döndüren her URL olur. Ya da bir MaxMind .mmdb dosyasının tam yolu: çıkış adresi yine proxy üzerinden sorulur, ülke, şehir ve saat dilimi dosyadan gelir.",
+  "px.checkerHint": "ip, country, city ve timezone içeren JSON döndüren bir URL ya da uyumlu bir .mmdb dosyasının yolunu girin. Çıkış IP'si proxy üzerinden denetim hizmetinden alınmaya devam eder; yerel veri yalnızca içerdiği alanları değiştirir. DB-IP City Lite CC BY 4.0 lisanslıdır; kaynak olarak DB-IP.com'u belirtin.",
   "px.configure": "Yapılandır",
   "px.newInline": "Yeni proxy…",
   "px.saved": "Kaydedildi",

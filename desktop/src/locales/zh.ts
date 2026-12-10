@@ -776,7 +776,7 @@ export const zh: Record<Key, string> = {
   "px.rotated": "服务商已接受。重新检测以查看新出口。",
   "px.checker": "IP 检测地址",
   "px.checkerDefault": "默认（ipinfo.io）",
-  "px.checkerHint": "除非你不想让 ipinfo.io 知道此代理的存在，否则请留空。任何返回包含 ip、country、city 和 timezone 的 JSON 的 URL 均可。也可以填写 MaxMind .mmdb 文件的完整路径：出口地址仍通过代理查询，国家、城市和时区则来自该文件。",
+  "px.checkerHint": "可填写返回 ip、country、city、timezone 的检测服务 URL，或兼容 .mmdb 数据库的完整路径。出口 IP 仍由代理对应的检测服务提供；本地库只覆盖实际包含的字段。DB-IP City Lite 采用 CC BY 4.0，需注明 DB-IP.com 来源。",
   "px.configure": "配置",
   "px.newInline": "新建代理…",
   "px.saved": "已保存",

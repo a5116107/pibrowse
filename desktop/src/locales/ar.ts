@@ -786,7 +786,7 @@ export const ar: Record<Key, string> = {
   "px.rotated": "قبله المزوّد. افحص مرة أخرى لترى المخرج الجديد.",
   "px.checker": "أداة فحص IP",
   "px.checkerDefault": "الافتراضي (ipinfo.io)",
-  "px.checkerHint": "اتركه فارغًا ما لم ترغب في ألا تُخبر ipinfo.io بوجود هذا البروكسي. يصلح أي عنوان URL يعيد JSON فيه ip وcountry وcity وtimezone. أو المسار الكامل لملف MaxMind .mmdb: يبقى عنوان المخرج يُسأل عنه عبر البروكسي، وتأتي الدولة والمدينة والمنطقة الزمنية من الملف.",
+  "px.checkerHint": "استخدم عنوان URL يعيد JSON بالحقول ip وcountry وcity وtimezone، أو مسار ملف .mmdb متوافق. يظل عنوان IP للخروج قادماً من خدمة الفحص عبر البروكسي؛ ولا تستبدل البيانات المحلية إلا الحقول الموجودة فيها. بيانات DB-IP City Lite مرخصة وفق CC BY 4.0؛ اذكر DB-IP.com.",
   "px.configure": "إعداد",
   "px.newInline": "بروكسي جديد…",
   "px.saved": "تم الحفظ",
