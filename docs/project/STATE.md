@@ -1,16 +1,16 @@
 # Project state
 
 <!-- resume:start -->
-Task=Supplier-API-import + Desktop-code-splitting;status=local-complete/external-waits;scope=manual provider import, dead-code cleanup, lazy desktop pages/locales;repo=pibrowse/main.
+Task=Supplier-API-import + Desktop-code-splitting + competitor captures;status=local-complete/external-waits;scope=providers, dead-code cleanup, lazy pages/locales, Camoufox/fingerprint-chromium;repo=pibrowse/main.
 User authorized both official forks and ongoing local commit/push to owned origin; owner=a5116107. origin=a5116107/pibrowse; upstream=aronhy/pibrowse (fetch only); base=c89bd5d9912a4da1c78cbb75ba042d3b541d59a0.
 No Pages/PR/release/deploy/signing; AGPL/NOTICE retained. Earlier fork sync and Chromium import remain delivered.
-Provider shapes are user-supplied 1024Proxy/BestGo; manual only; no credentials/arbitrary URL; system proxy retained; direct DNS checked; redirect/retry disabled; 20s/256KiB bounds; shared parser/storage; errors redacted.
-Latest: desktop npm test 60/60; build 409.03 kB entry (gzip 133.21 kB), no chunk warning (baseline 2,286.92 kB); browser saved-zh startup/import verified. Rust: desktop 57 tests/check; parser 14; agent 299 passed, 0 failed, 3 ignored; build clean.
-Preview: both provider samples saved; Chinese network error; 390px modal 366.6px with no horizontal overflow. No live request, quota use, credentialed extraction or exit check.
+Providers: user-supplied 1024Proxy/BestGo, manual; no credentials/arbitrary URL; system proxy; direct DNS checked; no redirects/retries; 20s/256KiB; shared parser/storage; errors redacted.
+Latest: desktop 60/60; entry 409.03 kB/gzip 133.21 (base 2,286.92; warning gone); zh startup verified. Camoufox159 + fingerprint-chromium150 captures, nine contexts each; gates show Camoufox locale/canvas/scrollbar and Chromium Widevine findings. Rust desktop57/check, parser14, agent299 pass/0 fail/3 ignored; build clean.
+Preview: provider samples saved; Chinese network error; 390px modal 366.6px/no overflow. No live supplier request, quota use, credentials or exit check.
 Removed unused runtime code and platform-scoped fields; obsolete identifiers grep clean. Agent stand-in/probe/relay tests now match Windows behavior.
-Host review blocked two task test scratch files: `%TEMP%/fury-probe-test` (17B), `%TEMP%/fury-probe-test-269932` (19B). Owner=host; release=permit exact removal; no alternate cleanup.
+Host blocked cleanup of `%TEMP%/fury-probe-test` (17B), `fury-probe-test-269932` (19B) and empty `playwright-artifacts-OISDTy` (0B). Owner=host; release=permit exact removal; no alternate cleanup.
 Next: operator manually extracts via Proxies > Import proxies > Provider API, then Check all; owner=operator; release=redacted result + observed exit. No auto-fetch/retry.
-Global frontier=7 external waits: competitor samples; Intel Mac; macOS runner; V8 0301 source/design; physical persona captures; GeoIP license/update choice; EV cert. Keep each open until its input/decision and named check arrive.
+Frontier=6 waits: Intel Mac/build (maintainer); macOS runner (owner); V8 0301 source/design (core team); real personas (contributors); GeoIP data/license/update (project owner); EV certificate (release owner). Each needs its named resource, decision, or check.
 <!-- resume:end -->
 
 ## Goal and acceptance
@@ -33,7 +33,13 @@ Global frontier=7 external waits: competitor samples; Intel Mac; macOS runner; V
   Chinese locale at startup and the locale module returned the Chinese label;
   authenticated/local-profile flows still require the app backend and were not
   exercised in this preview.
-- Global roadmap has 7 remaining environment/decision dependencies recorded in
+- Local GeoIP MMDB path support already exists in `agent/src/geoip.rs` and is
+  used by both proxy checks and exit resolution. No licensed database is shipped
+  or updated by the app; the IP itself still comes from the configured checker.
+- Competitor captures on the Windows host are retained only under the ignored
+  `tools/detect-suite/baselines/` path. The 1.33 GiB Camoufox cache and the
+  fingerprint-chromium 150 ZIP/extraction are reusable under `%LOCALAPPDATA%\PiBrowse\ResearchBrowsers`.
+- Global roadmap has 6 remaining environment/decision dependencies recorded in
   the resume checkpoint; do not close them without their stated evidence.
 
 - Create a real official PiBrowse Fork and keep this existing local directory
