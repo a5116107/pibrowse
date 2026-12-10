@@ -35,22 +35,23 @@ def check(ok, text):
 
 def launch():
     directory = tempfile.mkdtemp(prefix="fury-0301-")
-    proc = subprocess.Popen(
-        [
-            CORE,
-            f"--user-data-dir={directory}",
-            "--remote-debugging-port=0",
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--use-mock-keychain",
-            "--window-position=-4000,-4000",
-            "--window-size=700,500",
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    proc = None
     socket = None
     try:
+        proc = subprocess.Popen(
+            [
+                CORE,
+                f"--user-data-dir={directory}",
+                "--remote-debugging-port=0",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--use-mock-keychain",
+                "--window-position=-4000,-4000",
+                "--window-size=700,500",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         marker = os.path.join(directory, "DevToolsActivePort")
         port = None
         for _ in range(300):
@@ -74,7 +75,10 @@ def launch():
     except Exception:
         if socket:
             socket.close()
-        stop(proc, directory)
+        if proc is None:
+            shutil.rmtree(directory)
+        else:
+            stop(proc, directory)
         raise
 
 
@@ -90,12 +94,17 @@ def stop(proc, directory, socket=None):
         if os.name == "nt":
             # This PID is the core process created above; /T only closes its
             # descendants, never another Fury/browser process on the machine.
-            subprocess.run(
+            result = subprocess.run(
                 ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 check=False,
             )
+            if result.returncode != 0 and proc.poll() is None:
+                raise RuntimeError(
+                    f"could not stop task-owned browser tree (taskkill exit "
+                    f"{result.returncode}, pid {proc.pid})"
+                )
         else:
             proc.terminate()
         try:
@@ -103,7 +112,13 @@ def stop(proc, directory, socket=None):
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait(timeout=5)
-    shutil.rmtree(directory, ignore_errors=True)
+    if proc.poll() is None:
+        raise RuntimeError(f"task-owned browser process {proc.pid} is still running")
+    # Do not hide a locked profile or a leaked child process. Cleanup is part
+    # of this verifier's result, not best-effort housekeeping after a pass.
+    shutil.rmtree(directory)
+    if os.path.exists(directory):
+        raise RuntimeError(f"temporary browser profile remains: {directory}")
 
 
 def attach_page(socket, label):

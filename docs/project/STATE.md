@@ -6,7 +6,7 @@ Site cleanup code/tests/build + installed-core CDP smoke pass (2026-12-11): orig
 V8 0301: core/verify/verify-0301.py added. Repo Chromium 157.0.8103.39 pins V8 440c1c463e2e528c309af5067952e7b11631507f. Installed Fury Chromium 158.0.8127.89 repros prepareStackTrace in console and Error preview; 1/3 pass, expected failure, not 157 build evidence.
 Waits: V8 patch/build against pin; Windows measured personas from contributors; EV certificate from release owner; trusted DB-IP City MMDB. Supplier live exit check awaits operator; none made. Mac work deferred.
 Authorized: commit/push to user fork origin=a5116107/pibrowse; upstream fetch-only. No PR/release/deploy/signing; preserve AGPL/NOTICE.
-Next=implement/verify 0301 if pinned source and Windows build inputs are available; otherwise keep exact source/build dependency open. Desktop UI, personas, EV cert and GeoIP file await named owners. Do not touch active GUI/profiles.
+Next=0301 fix still needs the Chromium 157.0.8103.39 Windows source checkout/build toolchain; core/src is absent here, so do not claim the 158 installed-core repro verifies a 157 patch. Desktop UI needs an isolated GUI runner; personas, EV cert and GeoIP file await contributors/owner/host. Do not touch active GUI/profiles.
 <!-- resume:end -->
 
 ## Goal and acceptance

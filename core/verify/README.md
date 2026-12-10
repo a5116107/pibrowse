@@ -52,7 +52,10 @@ on installing something is a verification that gets skipped.
 page's `Error.prepareStackTrace` while serializing `console.log(new Error())`
 or previewing an Error returned by `Runtime.evaluate`. Both are separate claims;
 the check fails when either path invokes page code. Run it against the exact
-new core being accepted, not a different installed browser.
+new core being accepted, not a different installed browser. It closes its
+task-owned browser process and removes the disposable profile after normal and
+failed CDP checks; cleanup failures fail the script rather than being silently
+ignored.
 
 ## Writing one
 
