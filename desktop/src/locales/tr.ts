@@ -1194,6 +1194,8 @@ export const tr: Record<Key, string> = {
   "history.open": "Site geçmişi",
   "history.title": "Son ziyaret edilen siteler — {name}",
   "history.hint": "Bu profilde yakın zamanda ziyaret edilen siteler. URL yolları ve sorgu parametreleri gizlenir.",
+  "history.launchHint": "Profil kapalıyken Fury, sekmeleri geri yüklemeden veya profilin başlangıç sayfalarını ziyaret etmeden kısa süreli bir bakım oturumu açar.",
+  "history.teamSyncHint": "Ekip profili burada zaten açıksa temizlenen veriler profil kapatıldığında sunucuya gönderilir.",
   "history.empty": "Bu profilde yakın tarihli site ziyareti yok.",
   "history.error": "Profil geçmişi okunamadı.",
   "history.retry": "Yeniden dene",

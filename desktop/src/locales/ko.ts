@@ -1194,6 +1194,8 @@ export const ko: Record<Key, string> = {
   "history.open": "사이트 방문 기록",
   "history.title": "최근 방문한 사이트 — {name}",
   "history.hint": "이 프로필에서 최근 방문한 웹사이트입니다. URL 경로와 쿼리 매개변수는 숨깁니다.",
+  "history.launchHint": "프로필이 닫혀 있으면 Fury가 탭을 복원하거나 시작 페이지를 방문하지 않고 백그라운드 유지 관리 세션을 잠시 실행합니다.",
+  "history.teamSyncHint": "팀 프로필이 여기서 이미 열려 있으면 삭제된 데이터는 프로필을 닫을 때 서버에 동기화됩니다.",
   "history.empty": "이 프로필에 최근 웹사이트 방문 기록이 없습니다.",
   "history.error": "프로필 방문 기록을 읽지 못했습니다.",
   "history.retry": "다시 시도",

@@ -24,8 +24,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use fury_shared::api::{ProfileSummary, ProjectSummary};
+use fury_shared::rbac::Perm;
 use serde::{Deserialize, Serialize};
 use tauri::State;
+use uuid::Uuid;
 
 use crate::session::Session;
 use crate::crypto;
@@ -1607,7 +1609,7 @@ pub async fn launch(
         return Ok(serde_json::json!({ "launched": true, "pid": out.get("pid") }));
     }
 
-    let (grant, out) = take_and_launch(&state, &profile_id, force, false).await?;
+    let (grant, out) = take_and_launch(&state, &profile_id, force, false, false, false).await?;
 
     Ok(serde_json::json!({
         "launched": true,
@@ -1625,6 +1627,8 @@ async fn take_and_launch(
     profile_id: &str,
     force: bool,
     cdp: bool,
+    background: bool,
+    maintenance: bool,
 ) -> R<(LockGrant, serde_json::Value)> {
     // A profile on a machine a colleague captured: the persona has to be
     // here before the agent looks it up by id.
@@ -1665,7 +1669,7 @@ async fn take_and_launch(
             "The team has closed automation over the debugging port for this profile, and warming works through it.",
         ))
     } else {
-        launch_from_spec(state, &grant, cdp).await
+        launch_from_spec(state, &grant, cdp, background, maintenance).await
     };
     if launched.is_err() {
         let _: R<serde_json::Value> = state
@@ -1683,7 +1687,13 @@ async fn take_and_launch(
 
 
 /// Turn a launch spec into a running browser.
-async fn launch_from_spec(state: &AppState, grant: &LockGrant, cdp: bool) -> R<serde_json::Value> {
+async fn launch_from_spec(
+    state: &AppState,
+    grant: &LockGrant,
+    cdp: bool,
+    background: bool,
+    maintenance: bool,
+) -> R<serde_json::Value> {
     let spec = &grant.spec;
 
     let org_key = state
@@ -1759,7 +1769,7 @@ async fn launch_from_spec(state: &AppState, grant: &LockGrant, cdp: bool) -> R<s
         "timezone": spec.timezone,
         "languages": spec.languages,
         "overrides": spec.overrides,
-        "start_urls": spec.start_urls,
+        "start_urls": if maintenance { Vec::<String>::new() } else { spec.start_urls.clone() },
         // The organisation's domain lists this grant applies. Text, not
         // names: the agent has no copy of a team list and must not need one.
         "inline_lists": spec.domain_lists,
@@ -1796,6 +1806,8 @@ async fn launch_from_spec(state: &AppState, grant: &LockGrant, cdp: bool) -> R<s
             "cookie_key": hex(&cookie_key),
             "key_generation": spec.key_generation,
             "cdp": cdp,
+            "background": background,
+            "maintenance": maintenance,
         }),
     )
     .await?)
@@ -1807,14 +1819,22 @@ pub async fn stop(
     profile_id: String,
     origin: Option<String>,
 ) -> R<serde_json::Value> {
-    if local_for(&state, origin.as_deref()) {
+    stop_profile(&state, &profile_id, origin.as_deref()).await
+}
+
+async fn stop_profile(
+    state: &AppState,
+    profile_id: &str,
+    origin: Option<&str>,
+) -> R<serde_json::Value> {
+    if local_for(state, origin) {
         return Ok(crate::agent::call("profile.stop", serde_json::json!({ "id": profile_id })).await?);
     }
 
     // The token proves this machine is the holder. Without one there is nothing
     // to release: a lock this process never took belongs to somebody else, and
     // possibly to this same person on another machine with a browser open.
-    let token = state.locks.lock().unwrap().get(&profile_id).cloned();
+    let token = state.locks.lock().unwrap().get(profile_id).cloned();
     let Some(token) = token else {
         return Ok(serde_json::json!({ "stopped": false }));
     };
@@ -1834,7 +1854,7 @@ pub async fn stop(
     .await
     {
         Ok(out) if out.get("stopped").and_then(|v| v.as_bool()) == Some(true) => {
-            state.locks.lock().unwrap().remove(&profile_id);
+            state.locks.lock().unwrap().remove(profile_id);
             return Ok(out);
         }
         // Not running under this agent -- it was restarted, or the browser
@@ -1843,7 +1863,7 @@ pub async fn stop(
         // The agent's own failure, an upload refused or broken off, says
         // where the work is. It released the lock itself either way.
         Err(e) => {
-            state.locks.lock().unwrap().remove(&profile_id);
+            state.locks.lock().unwrap().remove(profile_id);
             return Err(e.into());
         }
     }
@@ -1856,8 +1876,116 @@ pub async fn stop(
             true,
         )
         .await?;
-    state.locks.lock().unwrap().remove(&profile_id);
+    state.locks.lock().unwrap().remove(profile_id);
     Ok(serde_json::json!({ "stopped": true }))
+}
+
+async fn require_profile_data_permissions(state: &AppState, profile_id: &str) -> R<()> {
+    let id = Uuid::parse_str(profile_id)
+        .map_err(|_| ApiErr::local("This team profile has an invalid id."))?;
+    let profiles: Vec<ProfileSummary> = state
+        .call(reqwest::Method::GET, "/v1/profiles", Body::None, true)
+        .await?;
+    let profile = profiles
+        .iter()
+        .find(|profile| profile.id == id)
+        .ok_or_else(|| ApiErr::local("This team profile is not available to this account."))?;
+    let Some(missing_permission) = missing_profile_data_permission(&profile.permissions) else {
+        return Ok(());
+    };
+    let missing_permission = match missing_permission {
+        Perm::ExportCookies => "export_cookies",
+        Perm::Launch => "launch",
+        _ => unreachable!("only profile data permissions are checked here"),
+    };
+    Err(ApiErr {
+        status: 403,
+        body: serde_json::json!({
+            "error": "denied",
+            "missing_permission": missing_permission
+        }),
+        message: format!("This action requires the {missing_permission} permission."),
+        code: None,
+    })
+}
+
+fn missing_profile_data_permission(permissions: &[Perm]) -> Option<Perm> {
+    if !permissions.contains(&Perm::ExportCookies) {
+        Some(Perm::ExportCookies)
+    } else if !permissions.contains(&Perm::Launch) {
+        Some(Perm::Launch)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod profile_data_permission_tests {
+    use super::missing_profile_data_permission;
+    use fury_shared::rbac::Perm;
+
+    #[test]
+    fn team_history_needs_cookie_data_access_and_launch_rights() {
+        assert_eq!(
+            missing_profile_data_permission(&[Perm::View, Perm::Launch]),
+            Some(Perm::ExportCookies)
+        );
+        assert_eq!(
+            missing_profile_data_permission(&[Perm::View, Perm::ExportCookies]),
+            Some(Perm::Launch)
+        );
+        assert_eq!(
+            missing_profile_data_permission(&[
+                Perm::View,
+                Perm::Launch,
+                Perm::ExportCookies,
+            ]),
+            None
+        );
+    }
+}
+
+/// Run a team-profile data operation under the same lock and upload lifecycle
+/// as an ordinary team launch. A profile already open here stays open; a
+/// stopped profile is opened in a background maintenance session without
+/// restoring tabs or visiting its start URLs.
+async fn with_team_profile<T, F, Fut>(state: &AppState, profile_id: &str, operation: F) -> R<T>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = R<T>>,
+{
+    require_profile_data_permissions(state, profile_id).await?;
+    crate::agent::ensure_running().await?;
+    let connection: serde_json::Value = crate::agent::call(
+        "profile.connection",
+        serde_json::json!({ "id": profile_id }),
+    )
+    .await?;
+    let running = connection.get("running").and_then(|value| value.as_bool()) == Some(true);
+    let held_here = state.locks.lock().unwrap().contains_key(profile_id);
+
+    if running {
+        return operation().await;
+    }
+
+    if held_here {
+        stop_profile(state, profile_id, Some("team")).await?;
+    }
+    take_and_launch(state, profile_id, false, true, true, true).await?;
+    let result = operation().await;
+    let stopped = stop_profile(state, profile_id, Some("team")).await;
+    match (result, stopped) {
+        (Ok(value), Ok(_)) => Ok(value),
+        (Err(error), Ok(_)) => Err(error),
+        (Ok(_), Err(close_error)) => Err(ApiErr::local(format!(
+            "The action completed, but closing and syncing this team profile failed: {}",
+            close_error.message
+        ))),
+        (Err(error), Err(close_error)) => Err(ApiErr::local(format!(
+            "{}; closing and syncing this team profile also failed: {}",
+            error.message, close_error.message
+        ))),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -3476,20 +3604,54 @@ pub async fn export_cookies(id: String) -> R<serde_json::Value> {
     Ok(crate::agent::call("profile.cookies.export", serde_json::json!({ "id": id })).await?)
 }
 
-/// Read the local profile's recent site history. The Agent redacts URL details.
+/// Read a profile's recent site history. The Agent redacts URL details.
 #[tauri::command]
-pub async fn profile_history(id: String) -> R<serde_json::Value> {
-    Ok(crate::agent::call("profile.history", serde_json::json!({ "id": id })).await?)
+pub async fn profile_history(
+    state: State<'_, AppState>,
+    id: String,
+    origin: String,
+) -> R<serde_json::Value> {
+    if origin == "local" {
+        return Ok(crate::agent::call("profile.history", serde_json::json!({ "id": id })).await?);
+    }
+    if origin != "team" {
+        return Err(ApiErr::local("This profile source is not supported for site history."));
+    }
+    let call_id = id.clone();
+    with_team_profile(&state, &id, move || async move {
+        Ok(crate::agent::call("profile.history", serde_json::json!({ "id": call_id })).await?)
+    })
+    .await
 }
 
 /// Clear cookies and persistent website storage for one history origin.
 #[tauri::command]
-pub async fn clear_site_data(id: String, origin: String) -> R<serde_json::Value> {
-    Ok(crate::agent::call(
-        "profile.siteData.clear",
-        serde_json::json!({ "id": id, "origin": origin }),
-    )
-    .await?)
+pub async fn clear_site_data(
+    state: State<'_, AppState>,
+    id: String,
+    origin: String,
+    profile_origin: String,
+) -> R<serde_json::Value> {
+    if profile_origin == "local" {
+        return Ok(crate::agent::call(
+            "profile.siteData.clear",
+            serde_json::json!({ "id": id, "origin": origin }),
+        )
+        .await?);
+    }
+    if profile_origin != "team" {
+        return Err(ApiErr::local("This profile source is not supported for site cleanup."));
+    }
+    let call_id = id.clone();
+    let site_origin = origin.clone();
+    with_team_profile(&state, &id, move || async move {
+        Ok(crate::agent::call(
+            "profile.siteData.clear",
+            serde_json::json!({ "id": call_id, "origin": site_origin }),
+        )
+        .await?)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -4045,7 +4207,7 @@ pub async fn warm_start(
             ids.push(p.id);
             continue;
         }
-        match take_and_launch(&state, &p.id, false, true).await {
+        match take_and_launch(&state, &p.id, false, true, false, false).await {
             Ok((grant, _)) => {
                 // The agent's store has no record of a team profile; without
                 // this its progress line would read as an id.

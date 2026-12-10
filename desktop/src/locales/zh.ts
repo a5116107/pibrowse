@@ -1192,6 +1192,8 @@ export const zh: Record<Key, string> = {
   "history.open": "访问记录",
   "history.title": "最近访问的网站 — {name}",
   "history.hint": "此环境最近访问的网站。网址路径和查询参数不会显示。",
+  "history.launchHint": "环境关闭时，Fury 会短暂在后台运行维护会话，不恢复标签页，也不会访问环境配置的启动网站。",
+  "history.teamSyncHint": "若团队环境当前已打开，清理后的数据会在关闭环境时同步到服务器。",
   "history.empty": "此环境暂无最近的网站访问记录。",
   "history.error": "无法读取此环境的访问记录。",
   "history.retry": "重试",

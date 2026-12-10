@@ -1194,6 +1194,8 @@ export const vi: Record<Key, string> = {
   "history.open": "Lịch sử trang web",
   "history.title": "Trang web đã truy cập gần đây — {name}",
   "history.hint": "Các trang web được truy cập gần đây trong hồ sơ này. Đường dẫn và tham số URL được ẩn.",
+  "history.launchHint": "Khi hồ sơ đã đóng, Fury chạy phiên bảo trì ngắn ở chế độ nền, không khôi phục thẻ hay truy cập các trang khởi động của hồ sơ.",
+  "history.teamSyncHint": "Nếu hồ sơ nhóm đang mở tại đây, dữ liệu đã xóa sẽ được đồng bộ lên máy chủ khi đóng hồ sơ.",
   "history.empty": "Hồ sơ này chưa ghi nhận lượt truy cập trang web gần đây.",
   "history.error": "Không thể đọc lịch sử của hồ sơ.",
   "history.retry": "Thử lại",

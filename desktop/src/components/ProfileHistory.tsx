@@ -9,7 +9,7 @@ export function ProfileHistory({ profile, onClose }: { profile: Profile; onClose
   const { t, say, resolved } = useI18n();
   const [visits, setVisits] = useState<SiteVisit[] | null>(null);
   const [busy, setBusy] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [clearing, setClearing] = useState<string | null>(null);
@@ -20,9 +20,9 @@ export function ProfileHistory({ profile, onClose }: { profile: Profile; onClose
     let active = true;
     setBusy(true);
     setError(null);
-    void api.profileHistory(profile.id).then(
+    void api.profileHistory(profile.id, profile.origin).then(
       (result) => { if (active) setVisits(result); },
-      (reason) => { if (active) setError((reason as Error)?.message ?? String(reason)); },
+      (reason) => { if (active) setError(reason ?? new Error("The history request failed.")); },
     ).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
   }, [profile.id, attempt]);
@@ -31,7 +31,7 @@ export function ProfileHistory({ profile, onClose }: { profile: Profile; onClose
     setClearing(origin);
     setClearErrors((previous) => ({ ...previous, [origin]: "" }));
     try {
-      await api.clearSiteData(profile.id, origin);
+      await api.clearSiteData(profile.id, origin, profile.origin);
       setClearedOrigins((previous) => new Set(previous).add(origin));
       setConfirming(null);
     } catch (reason) {
@@ -49,16 +49,18 @@ export function ProfileHistory({ profile, onClose }: { profile: Profile; onClose
         </div>
         <div className="profileHistoryBody">
           <p className="hint">{t("history.hint")}</p>
+          <p className="hint small">{t("history.launchHint")}</p>
+          {profile.origin === "team" && <p className="hint small">{t("history.teamSyncHint")}</p>}
           {busy && <p role="status">{t("ck.working")}</p>}
-          {!busy && error && (
+          {!busy && error !== null && (
             <div className="profileHistoryError" role="alert">
               <p>{t("history.error")}</p>
-              <p className="muted small">{error}</p>
+              <p className="muted small">{say(error)}</p>
               <button onClick={() => setAttempt((value) => value + 1)}>{t("history.retry")}</button>
             </div>
           )}
-          {!busy && !error && visits?.length === 0 && <p className="empty">{t("history.empty")}</p>}
-          {!busy && !error && visits && visits.length > 0 && (
+          {!busy && error === null && visits?.length === 0 && <p className="empty">{t("history.empty")}</p>}
+          {!busy && error === null && visits && visits.length > 0 && (
             <div className="profileHistoryList" role="list" aria-label={t("history.title", { name: profile.name })}>
               {visits.map((visit, index) => (
                 <article className="profileHistoryRow" key={`${visit.origin}-${visit.last_visit_ms}-${index}`} role="listitem">

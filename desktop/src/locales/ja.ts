@@ -1194,6 +1194,8 @@ export const ja: Record<Key, string> = {
   "history.open": "サイト履歴",
   "history.title": "最近アクセスしたサイト — {name}",
   "history.hint": "このプロファイルで最近アクセスしたサイトです。URL のパスとクエリは表示しません。",
+  "history.launchHint": "プロファイルが閉じている場合、Fury はタブを復元したり開始ページにアクセスしたりせず、バックグラウンドで短時間のメンテナンスを行います。",
+  "history.teamSyncHint": "チームプロファイルがここで既に開いている場合、削除したデータはプロファイルを閉じたときにサーバーへ同期されます。",
   "history.empty": "このプロファイルには最近のサイト履歴がありません。",
   "history.error": "プロファイルの履歴を読み込めませんでした。",
   "history.retry": "再試行",

@@ -1,7 +1,7 @@
 # Project state
 
 <!-- resume:start -->
-Task=Windows-only + profile site history/data cleanup;status=local code/tests/build verified;repo=pibrowse/main.
+Task=Windows-only + profile site history/data cleanup;status=code/tests/build verified, live app flow open;repo=pibrowse/main.
 Plan=docs/superpowers/plans/2026-12-10-profile-history-and-site-data.md.
 Windows x64 is the only current acceptance target. Preserve other OS code/results; Intel Mac build and macOS runner are deferred, not complete.
 User authorized local commits/push to origin; origin=a5116107/pibrowse; upstream=aronhy/pibrowse fetch-only; base=c89bd5d9912a4da1c78cbb75ba042d3b541d59a0. No PR/release/deploy/signing; retain AGPL/NOTICE.
@@ -9,8 +9,8 @@ GeoIP: DB-IP City Lite MMDB selected, CC BY 4.0 with attribution; manual monthly
 Verify: desktop build 409.04 kB (gzip 133.26); locale/link/diff/state checks pass. Prior desktop60/Rust57+14+299 and nine-context captures retained. GeoIP 2/2. Docs duplicate removed; ac6101e origin-verified.
 GeoIP live: official DB-IP HEAD failed TLS/SChannel after CONNECT. Local v2rayN Country MMDB is a different dataset. Host policy rejected the direct-load probe before execution; no artifact. Wait for trusted DB-IP City MMDB and permitted read path; owner=host/network.
 Provider API is manual (1024Proxy/BestGo); no live supplier request, quota use, credentials or exit check. Temp cleanup of %TEMP%/fury-probe-test (17B), fury-probe-test-269932 (19B), empty playwright-artifacts-OISDTy (0B) was blocked by host policy; owner=host, release=permit exact removal.
-Current waits=4: V8 0301 source/design (core team); 28–48 real Windows personas (contributors); Windows EV certificate (release owner); GeoIP Windows file load (host/network). Deferred=Intel Mac build/macOS runner. Other waits: supplier live result/exit (operator); exact temp cleanup permission (host). Next=Windows profile-history UI/CDP flow in the linked plan (host runner must allow safe cleanup of its exact temporary fixture); team permission-aware history/cleanup is a separate open implementation. Then continue Windows MMDB load after trusted TLS/local file and the listed external waits.
-Profile history/site cleanup: Agent and desktop UI/IPC implemented; Rust history 8/8 plus CDP payload 1/1, desktop tests 60/60, Windows Agent/Tauri checks and production build pass. The isolated installed-browser smoke was rejected by the host runner before execution; no temporary profile was created. Windows in-app click path and team permission-aware server flow remain open. See the linked plan for the exact acceptance gaps.
+Current waits=4: V8 0301 source/design (core team); 28–48 real Windows personas (contributors); Windows EV certificate (release owner); GeoIP Windows file load (host/network). Deferred=Intel Mac build/macOS runner. Other waits: supplier live result/exit (operator); exact temp cleanup permission (host). Next=Windows profile-history UI/CDP flow in the linked plan (host runner must allow safe cleanup of its exact temporary fixture); the team permission/lock/upload route is implemented. Then continue Windows MMDB load after trusted TLS/local file and the listed external waits.
+Profile history/site cleanup: Agent, local/team Tauri IPC, permission gate, maintenance launch and all 15 language dictionaries implemented. Rust Agent 309 passed/3 ignored, Tauri 58, desktop 60, Windows checks and production build pass. The isolated installed-browser smoke was rejected by the host runner before execution; no temporary profile was created. Only the in-app Windows click flow and live core behavior remain. See the linked plan for exact acceptance and release condition.
 <!-- resume:end -->
 
 ## Goal and acceptance

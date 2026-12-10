@@ -123,3 +123,13 @@ delivery documentation added. GitHub Cargo.toml blob matches the local object;
 plain push dry run is up-to-date, and the GitHub CLI default is the owned Fork.
 README now distinguishes this maintained source from upstream binary downloads.
 Final notes sync to the same main branch; no build or installed-runtime claim.
+
+## 2026-12-10 — profile site history and cleanup
+
+Show recent HTTP(S) origins from the existing History database without paths,
+queries or fragments. Per-site cleanup requires confirmation and clears cookies
+and origin storage, including Cache Storage, while preserving the shared HTTP
+response cache and visit-history entry. Team access requires the server's
+`export_cookies` and `launch` grants; the existing profile lock/upload lifecycle
+keeps the cleaned team bundle synchronized. Maintenance launches do not restore
+tabs, visit configured start pages, apply bookmark sets or load extensions.

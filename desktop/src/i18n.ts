@@ -1325,6 +1325,8 @@ const en = {
   "history.open": "Site history",
   "history.title": "Recent sites — {name}",
   "history.hint": "Recent websites visited in this profile. URL paths and query strings are hidden.",
+  "history.launchHint": "When the profile is closed, Fury briefly opens a background maintenance session without restoring tabs or visiting the profile’s start pages.",
+  "history.teamSyncHint": "For a team profile already open here, cleared data reaches the server when the profile closes.",
   "history.empty": "No recent websites are recorded in this profile.",
   "history.error": "Could not read this profile’s history.",
   "history.retry": "Try again",

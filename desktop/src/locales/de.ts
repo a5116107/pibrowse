@@ -1194,6 +1194,8 @@ export const de: Record<Key, string> = {
   "history.open": "Websiteverlauf",
   "history.title": "Zuletzt besuchte Websites — {name}",
   "history.hint": "Zuletzt in diesem Profil besuchte Websites. URL-Pfade und Abfrageparameter werden ausgeblendet.",
+  "history.launchHint": "Bei geschlossenem Profil startet Fury kurz eine Wartungssitzung im Hintergrund, ohne Tabs wiederherzustellen oder die Startseiten des Profils aufzurufen.",
+  "history.teamSyncHint": "Ist das Teamprofil hier bereits geöffnet, werden die gelöschten Daten beim Schließen an den Server übertragen.",
   "history.empty": "In diesem Profil sind keine aktuellen Websitebesuche gespeichert.",
   "history.error": "Der Verlauf dieses Profils konnte nicht gelesen werden.",
   "history.retry": "Erneut versuchen",

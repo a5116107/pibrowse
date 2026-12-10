@@ -1740,7 +1740,10 @@ export function App() {
                     <button disabled={busy} onClick={() => setBulk(chosen[0])}>
                       {t("bar.cloneOne")}
                     </button>
-                    {chosen[0].origin === "local" && (
+                    {(chosen[0].origin === "local" ||
+                      (chosen[0].origin === "team" &&
+                        chosen[0].permissions.includes("export_cookies") &&
+                        chosen[0].permissions.includes("launch"))) && (
                       <button disabled={busy} onClick={() => setHistoryFor(chosen[0])}>
                         {t("history.open")}
                       </button>

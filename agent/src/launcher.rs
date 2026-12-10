@@ -60,6 +60,10 @@ pub struct LaunchSpec<'a> {
     /// See the switches in `build_args` and patch 0305.
     pub background: bool,
 
+    /// Open a profile only for a short data operation. A maintenance launch
+    /// restores no tabs, opens no configured sites and loads no extensions.
+    pub maintenance: bool,
+
     /// No window at all. Never for a profile somebody browses with: a headless
     /// Chrome differs from a windowed one in ways a site can measure. It is for
     /// the agent's own errands on a directory no page is loaded in, which today
@@ -138,7 +142,6 @@ pub fn build_args(spec: &LaunchSpec) -> Vec<String> {
         // (paths::profile_dir) and Chromium writes Default/Bookmarks into it,
         // so they were already surviving. They LOOKED lost because the window
         // came back empty.
-        "--restore-last-session".to_string(),
         // Anything that phones home outside the profile proxy is a real-IP leak.
         "--disable-background-networking".to_string(),
         // --disable-component-update is NOT here, and its absence is load-bearing.
@@ -222,6 +225,16 @@ pub fn build_args(spec: &LaunchSpec) -> Vec<String> {
         // Chrome, and the Windows path tries --lang before the UI language list.
         format!("--lang={}", spec.ui_locale),
     ];
+
+    if spec.maintenance {
+        // A maintenance browser is an invisible CDP host only. Never restore
+        // previously open tabs, session storage or a profile's startup pages.
+        args.push("--disable-extensions".to_string());
+        args.push("--disable-restore-session-state".to_string());
+        args.push("--no-startup-window".to_string());
+    } else {
+        args.push("--restore-last-session".to_string());
+    }
 
     // Extensions, and the pair is not decoration.
     //
@@ -454,6 +467,7 @@ mod tests {
             start_urls: &[],
             debug_port: Some(9222),
             background: false,
+            maintenance: false,
             headless: false,
             os_crypt_key: None,
             ui_locale: "de",
@@ -502,6 +516,21 @@ mod tests {
         let quiet = build_args(&spec);
         assert!(quiet.iter().any(|a| a == "--fury-background-window"));
         assert!(quiet.iter().any(|a| a == "--disable-backgrounding-occluded-windows"));
+    }
+
+    #[test]
+    fn maintenance_launch_does_not_restore_the_profile_session() {
+        let cfg = sample_config();
+        let mut spec = spec_for(
+            LaunchRestrictions::for_perms(PermSet::full_profile_work()),
+            &cfg,
+        );
+        spec.maintenance = true;
+        let args = build_args(&spec);
+        assert!(!args.iter().any(|arg| arg == "--restore-last-session"));
+        assert!(args.iter().any(|arg| arg == "--disable-restore-session-state"));
+        assert!(args.iter().any(|arg| arg == "--no-startup-window"));
+        assert!(args.iter().any(|arg| arg == "--disable-extensions"));
     }
 
     #[test]

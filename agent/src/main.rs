@@ -439,6 +439,7 @@ async fn cmd_launch(args: &[String]) -> anyhow::Result<()> {
         // MCP's background start, by hand: for checking patch 0305 on a
         // desktop without going through a stored profile.
         background: args.iter().any(|a| a == "--background"),
+        maintenance: false,
         headless: false,
     };
 

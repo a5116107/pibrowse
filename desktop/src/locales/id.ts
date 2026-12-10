@@ -1194,6 +1194,8 @@ export const id: Record<Key, string> = {
   "history.open": "Riwayat situs",
   "history.title": "Situs terbaru — {name}",
   "history.hint": "Situs web yang baru dikunjungi di profil ini. Jalur dan parameter URL disembunyikan.",
+  "history.launchHint": "Saat profil tertutup, Fury menjalankan sesi pemeliharaan singkat di latar belakang tanpa memulihkan tab atau membuka halaman awal profil.",
+  "history.teamSyncHint": "Jika profil tim sudah terbuka di sini, data yang dihapus akan dikirim ke server saat profil ditutup.",
   "history.empty": "Tidak ada kunjungan situs terbaru yang tercatat di profil ini.",
   "history.error": "Riwayat profil tidak dapat dibaca.",
   "history.retry": "Coba lagi",

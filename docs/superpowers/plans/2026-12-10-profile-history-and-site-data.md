@@ -17,13 +17,14 @@ network route, telemetry, migration or retention job is added.
   history. It clears cookies, file systems, IndexedDB, local storage, Service
   Workers, Cache Storage and WebSQL. It retains the shared HTTP response cache
   and the visit-history entry. A live page can recreate site data.
-- When a stopped profile is needed, the Agent opens it with CDP for the action
-  and closes it on success or failure. An already-open profile with CDP stays
-  open. An already-open profile without CDP is reported with a close-and-retry
-  instruction.
-- The current desktop entry is for local profiles. Team history and cleanup
-  still need a server-backed flow that enforces the existing
-  `export_cookies` permission and pushes cleared data back to the server.
+- A stopped profile is opened only as an invisible maintenance session: no
+  restored tabs, configured start pages, extensions or bookmark writes. It is
+  closed after the action, including errors. An already-open profile stays
+  open; cleanup requires its CDP endpoint.
+- Team history and cleanup are shown only when the server grants both
+  `export_cookies` and `launch`. Tauri checks those grants, uses the existing
+  profile lock, and closes/uploads a profile it opened. Changes to an already
+  open team profile upload when the operator closes it.
 
 ## Delivery status
 
@@ -31,21 +32,24 @@ network route, telemetry, migration or retention job is added.
    origin redaction, HTTP(S) filtering, per-origin grouping, recency, 200-origin
    cap, missing and corrupt database handling are covered by eight Windows
    Agent tests. One fixture test compares the database bytes before and after.
-2. **Profile list and dialog — implemented locally.** The selected local profile
-   opens a loading/empty/error/retry/history view. The site clear action has an
-   inline confirmation, per-site error and success state. English and all 14
-   other supported interface dictionaries include the labels.
+2. **Profile list and dialog — implemented.** Local profiles show the action;
+   team profiles show it only with both required rights. The dialog has
+   loading/empty/error/retry/history states, per-origin confirmation, error and
+   success feedback, and team-sync guidance. English and all 14 other supported
+   interface dictionaries include the labels.
 3. **Windows verification — source/build checks passed; application click path
-   remains unverified.** Agent and Tauri Windows `cargo check`, desktop
-   production build, and 60 desktop tests pass. The isolated installed-browser
-   smoke command was rejected by the host command runner before execution, so
-   no real-browser data-clearing claim is made.
+   remains unverified.** Agent and Tauri Windows checks, 309 Agent tests plus
+   3 ignored, 58 Tauri tests, 60 desktop tests and production build pass. The
+   isolated installed-browser smoke command was rejected by the host command
+   runner before execution, so no real-browser data-clearing claim is made.
 4. **Per-site cleanup — implemented and protocol payload verified.** The Agent
    validates the origin against recent history, uses the existing CDP client,
    and closes profiles it opened even when the operation fails. A local fake
    CDP test checks the exact origin-scoped storage list and verifies that
-   `http_cache` is excluded. Live shipped-browser execution remains part of
-   item 3's outstanding Windows flow check.
+   `http_cache` is excluded. Windows tests cover the two team grants and the
+   maintenance launcher switches. Team profile operations use the server lock
+   and upload lifecycle. Live shipped-browser execution remains part of item
+   3's outstanding Windows flow check.
 
 ## Remaining acceptance
 
@@ -55,14 +59,16 @@ network route, telemetry, migration or retention job is added.
   rejected the first isolated browser-smoke command before it started; owner:
   host command runner; release: permit a safe, verified cleanup of that exact
   task-owned temporary profile, or provide an equivalent approved runner path.
-- Implement team profile history/cleanup through the server's existing
-  `export_cookies` permission and lock/upload lifecycle; this is outside the
-  local Agent store path used in this delivery and remains open.
 
 ## Verification record
 
 - `cargo test -p fury-agent history::tests -- --nocapture`: 8 passed.
 - `cargo test -p fury-agent cookies::tests::site_cleanup_targets_only_the_origin_storage_types -- --nocapture`: 1 passed.
+- `cargo test -p fury-agent launcher::tests::maintenance_launch_does_not_restore_the_profile_session -- --nocapture`: 1 passed.
+- `cargo test -p fury-desktop profile_data_permission_tests -- --nocapture`: 1 passed.
+- `cargo test -p fury-agent -- --quiet`: 309 passed, 3 ignored.
+- `cargo test -p fury-desktop -- --quiet`: 58 passed.
+- `cargo test -p fury-agent ipc::tests::start_urls_open_on_every_launch_and_the_start_page_once -- --nocapture`: 1 passed.
 - `cargo check -p fury-agent`: passed on Windows x64.
 - `cargo check -p fury-desktop`: passed on Windows x64.
 - `npm test`: 60 passed.

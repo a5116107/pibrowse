@@ -446,7 +446,16 @@ pub fn parse_location(raw: &str) -> Option<(f64, f64)> {
 /// in the database, for the same reason `running` is: a flag can be wrong after
 /// a crash, or after a bundle is unpacked from a colleague's machine, and the
 /// Sessions directory is the very thing the browser will read a moment later.
-fn start_urls_for(dir: &std::path::Path, configured: &[String], start_page: &str) -> Vec<String> {
+/// Maintenance launches never open configured sites or the start page.
+fn start_urls_for(
+    dir: &std::path::Path,
+    configured: &[String],
+    start_page: &str,
+    maintenance: bool,
+) -> Vec<String> {
+    if maintenance {
+        return Vec::new();
+    }
     if !configured.is_empty() {
         return configured.to_vec();
     }
@@ -576,7 +585,8 @@ impl Agent {
 
     /// Open a local profile with its debugging port and warm it.
     async fn farm_local(&self, s: &crate::farm::Start) -> anyhow::Result<()> {
-        self.launch(&s.profile_id, None, None, None, None, true, false).await?;
+        self.launch(&s.profile_id, None, None, None, None, true, false, false)
+            .await?;
         let ws = self
             .running
             .lock()
@@ -954,8 +964,10 @@ impl Agent {
             "profile.history" => {
                 let id = str_param(&params, "id")?;
                 check_profile_id(&id)?;
-                if self.store.profile(&id).await?.is_none() {
-                    anyhow::bail!("no local profile {id}");
+                if self.store.profile(&id).await?.is_none()
+                    && !self.running.lock().await.contains_key(&id)
+                {
+                    anyhow::bail!("no local or open profile {id}");
                 }
                 Ok(serde_json::to_value(
                     crate::history::read(&paths::profile_dir(&id)).await?,
@@ -968,8 +980,10 @@ impl Agent {
             "profile.siteData.clear" => {
                 let id = str_param(&params, "id")?;
                 check_profile_id(&id)?;
-                if self.store.profile(&id).await?.is_none() {
-                    anyhow::bail!("no local profile {id}");
+                if self.store.profile(&id).await?.is_none()
+                    && !self.running.lock().await.contains_key(&id)
+                {
+                    anyhow::bail!("no local or open profile {id}");
                 }
                 let requested_origin = str_param(&params, "origin")?;
                 let origin = crate::history::validate_origin(&requested_origin)?;
@@ -2406,7 +2420,10 @@ impl Agent {
                     }
                     let is_running = self.running.lock().await.contains_key(&id);
                     if !is_running {
-                        if let Err(e) = self.launch(&id, None, None, None, None, true, false).await {
+                        if let Err(e) = self
+                            .launch(&id, None, None, None, None, true, false, false)
+                            .await
+                        {
                             refused.push(refusal(&id, &e));
                             continue;
                         }
@@ -2452,7 +2469,10 @@ impl Agent {
                     }
                     let is_running = self.running.lock().await.contains_key(&id);
                     if !is_running {
-                        if let Err(e) = self.launch(&id, None, None, None, None, true, false).await {
+                        if let Err(e) = self
+                            .launch(&id, None, None, None, None, true, false, false)
+                            .await
+                        {
                             refused.push(refusal(&id, &e));
                             continue;
                         }
@@ -3205,6 +3225,10 @@ impl Agent {
                 // way into the browser nobody is watching.
                 let cdp = params.get("cdp").and_then(|v| v.as_bool()).unwrap_or(false);
                 let background = params.get("background").and_then(|v| v.as_bool()).unwrap_or(false);
+                let maintenance = params
+                    .get("maintenance")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
                 self.launch(
                     &str_param(&params, "id")?,
                     server,
@@ -3213,6 +3237,7 @@ impl Agent {
                     team,
                     cdp,
                     background,
+                    maintenance,
                 )
                 .await
             }
@@ -3437,6 +3462,7 @@ impl Agent {
         team: Option<TeamKeys>,
         cdp: bool,
         background: bool,
+        maintenance: bool,
     ) -> anyhow::Result<serde_json::Value> {
         // Both ids, before either is anywhere near a path. The inline profile
         // is the shell's, for a team launch, but `POST /v1/profiles/start`
@@ -3931,21 +3957,27 @@ impl Agent {
         // The bookmark sets this profile has, onto its bookmarks bar. Never a
         // reason not to open the browser: a profile without its working links
         // is still a profile somebody needs open.
-        match crate::bookmarks::apply(&dir, &crate::bookmarks::Book::load(paths::bookmarks_file()).sets, &profile.id) {
-            Ok(true) => tracing::info!(profile = %profile.name, "wrote the profile's bookmark sets"),
-            Ok(false) => {}
-            Err(e) => tracing::warn!(error = %e, profile = %profile.name, "could not write the profile's bookmark sets"),
+        if !maintenance {
+            match crate::bookmarks::apply(
+                &dir,
+                &crate::bookmarks::Book::load(paths::bookmarks_file()).sets,
+                &profile.id,
+            ) {
+                Ok(true) => tracing::info!(profile = %profile.name, "wrote the profile's bookmark sets"),
+                Ok(false) => {}
+                Err(e) => tracing::warn!(error = %e, profile = %profile.name, "could not write the profile's bookmark sets"),
+            }
         }
 
         // The profile's own pages on every launch, the start page on the first.
-        let start_urls = start_urls_for(&dir, &profile.start_urls, &start_page);
+        let start_urls = start_urls_for(&dir, &profile.start_urls, &start_page, maintenance);
 
         // What the profile's project gives it, brought up to date before the
         // directory is read below. A local profile only: a team profile's
         // project is the server's, and its extensions arrive in its bundle.
         // Never fatal -- a store that does not answer costs the profile one
         // extension for one session, not the session.
-        if !from_server {
+        if !from_server && !maintenance {
             let route = profile.proxy.as_ref().map(|p| p.url());
             // Boxed, so its future is not carried inside this one's frame:
             // `launch` is large enough already.
@@ -3956,11 +3988,14 @@ impl Agent {
         // than from the database: the directory is what the browser will
         // actually be handed, and a row saying otherwise after a bundle arrived
         // from a colleague's machine would be a row that is wrong.
-        let extensions: Vec<std::path::PathBuf> =
+        let extensions: Vec<std::path::PathBuf> = if maintenance {
+            Vec::new()
+        } else {
             crate::ext::installed(&paths::extensions_dir(&profile.id))
                 .into_iter()
                 .map(|e| std::path::PathBuf::from(e.path))
-                .collect();
+                .collect()
+        };
 
         let window_number = match self.store.window_number(&profile.id).await {
             Ok(number) => Some(number),
@@ -3994,6 +4029,7 @@ impl Agent {
             // started without CDP for no visible reason.
             debug_port: wants_cdp.then_some(0),
             background,
+            maintenance,
             headless: false,
         })?;
 
@@ -4414,7 +4450,9 @@ impl Agent {
                         "this profile is open without a debugging port. Close it and try again, or launch it with CDP enabled"
                     );
                 }
-                let out = self.launch(profile_id, None, None, None, None, true, false).await?;
+                let out = self
+                    .launch(profile_id, None, None, None, None, true, false, true)
+                    .await?;
                 let Some(ws) = out
                     .get("ws_endpoint")
                     .and_then(|value| value.as_str())
@@ -4794,21 +4832,41 @@ mod tests {
 
         // First launch: what the profile asks for.
         assert_eq!(
-            start_urls_for(&tmp, &["https://shop.example/".to_string()], "http://fury.invalid/t/"),
+            start_urls_for(
+                &tmp,
+                &["https://shop.example/".to_string()],
+                "http://fury.invalid/t/",
+                false,
+            ),
             vec!["https://shop.example/".to_string()]
         );
         // First launch with nothing configured: the page that proves the
         // disguise and the exit are working.
-        assert_eq!(start_urls_for(&tmp, &[], "http://fury.invalid/t/"), vec!["http://fury.invalid/t/".to_string()]);
+        assert_eq!(
+            start_urls_for(&tmp, &[], "http://fury.invalid/t/", false),
+            vec!["http://fury.invalid/t/".to_string()]
+        );
+        assert!(start_urls_for(
+            &tmp,
+            &["https://shop.example/".to_string()],
+            "http://fury.invalid/t/",
+            true
+        )
+        .is_empty());
 
         // Once the browser has been here: the pages the profile is set to open
         // still open, the start page does not.
         std::fs::create_dir_all(tmp.join("Default").join("Sessions")).unwrap();
         assert_eq!(
-            start_urls_for(&tmp, &["https://shop.example/".to_string()], "http://fury.invalid/t/"),
+            start_urls_for(
+                &tmp,
+                &["https://shop.example/".to_string()],
+                "http://fury.invalid/t/",
+                false,
+            ),
             vec!["https://shop.example/".to_string()]
         );
-        assert!(start_urls_for(&tmp, &[], "http://fury.invalid/t/").is_empty());
+        assert!(start_urls_for(&tmp, &[], "http://fury.invalid/t/", false).is_empty());
 
         let _ = std::fs::remove_dir_all(&tmp);
     }

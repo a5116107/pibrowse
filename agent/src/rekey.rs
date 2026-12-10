@@ -165,6 +165,7 @@ impl Browser {
             ui_locale: core.ui_locale,
             debug_port: Some(0),
             background: false,
+            maintenance: true,
             headless: true,
         })?;
         let mut browser = Self { child, ws: String::new(), _nowhere: nowhere };

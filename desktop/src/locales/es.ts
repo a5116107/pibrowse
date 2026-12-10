@@ -1194,6 +1194,8 @@ export const es: Record<Key, string> = {
   "history.open": "Historial de sitios",
   "history.title": "Sitios recientes — {name}",
   "history.hint": "Sitios web visitados recientemente en este perfil. Se ocultan las rutas y los parámetros de la URL.",
+  "history.launchHint": "Con el perfil cerrado, Fury abre brevemente una sesión de mantenimiento en segundo plano, sin restaurar pestañas ni visitar las páginas de inicio del perfil.",
+  "history.teamSyncHint": "Si el perfil del equipo ya está abierto aquí, los datos borrados se envían al servidor al cerrarlo.",
   "history.empty": "No hay visitas recientes registradas en este perfil.",
   "history.error": "No se pudo leer el historial del perfil.",
   "history.retry": "Reintentar",
