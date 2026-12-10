@@ -264,7 +264,13 @@ Cross-origin OOPIF проба умеет с 22.09.2026 — см. фазу 0.
       закрыть — preview-путь читает свойство через собственный `object->Get` в
       value-mirror.cc, мимо любого embedder-хука, так что патч там применится, соберётся,
       слинкуется и всё равно потечёт. Слой, покрывающий обоих читателей, — v8/src/inspector,
-      а //v8 отдельный gclient-проект, из которого нет пути в //components/fury
+      а //v8 отдельный gclient-проект, из которого нет пути в //components/fury. Проверка
+      11.12.2026 уточнила версии и воспроизводимость: источник репозитория — Chromium
+      157.0.8103.39; официальный DEPS pin — V8
+      440c1c463e2e528c309af5067952e7b11631507f (`chromium/8103_38`). На установленном
+      Fury Chromium 158.0.8127.89 `core/verify/verify-0301.py` воспроизводит вызов formatter
+      независимо в console serialization и Error preview (оба 1 раз). Это runtime-свидетельство
+      158, а не 157 build. Патч 0301, V8 source integration и Windows build остаются открыты.
 
 **Критерий выхода:** release gate из [07](07-detection-baseline.md) зелёный по пунктам 1-9.
 

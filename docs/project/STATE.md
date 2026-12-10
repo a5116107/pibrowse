@@ -1,13 +1,12 @@
 # Project state
 
 <!-- resume:start -->
-Task=Windows-only PiBrowse profile history/site cleanup;repo=pibrowse/main;evidence=code/tests/build + installed-core CDP smoke passed;desktop UI→Tauri→Agent flow open.
-Plan=docs/superpowers/plans/2026-12-10-profile-history-and-site-data.md. Windows x64 only; macOS/Intel work deferred.
-User authorized commits/push to origin=a5116107/pibrowse; upstream=aronhy/pibrowse fetch-only. No PR/release/deploy/signing; preserve AGPL/NOTICE.
-Site cleanup live smoke (2026-12-11): disposable installed Fury core profile cleared cookies/localStorage/IndexedDB/Cache Storage/Service Worker; shared HTTP cache and History row retained. Full app UI/IPC flow still open. Active desktop has 9 user profiles; never test against them. FURY_HOME isolates Agent, not WebView2. Release condition=isolated Windows GUI session/runner.
-Task-owned smoke script/profile and prior 17B/19B temp fixtures removed. Worktree main was clean before these plan/state edits; origin/main matched e078ce1.
-Other open external waits: V8 0301 needs pinned Inspector source/design; 28–48 measured Windows personas need contributors; EV signing needs release-owner certificate; GeoIP needs trusted DB-IP City MMDB and permitted local file. Supplier API live response/exit is operator validation; no live request made. Intel Mac/macOS deferred.
-Next=No other Windows roadmap item is locally executable with current inputs. Waits: host runner permits isolated Tauri/WebView2 UI test or provides a separate Windows desktop session; V8 team supplies/reviews a patch against pinned 440c1c463e2e528c309af5067952e7b11631507f and Windows build path; contributors submit measured personas; release owner provides EV certificate; host/network supplies trusted DB-IP City MMDB. Supplier live response remains operator validation. Do not repeat blocked GUI launches, attach to user's active GUI, or use nine user profiles. Mac items remain deferred.
+Task=Windows site history cleanup + roadmap;repo=pibrowse/main. Plan=docs/superpowers/plans/2026-12-10-profile-history-and-site-data.md.
+Site cleanup code/tests/build + installed-core CDP smoke pass (2026-12-11): origin storage cleared; HTTP cache/history retained. Desktop UI→Tauri→Agent open; active desktop has 9 profiles. Do not use them; UI flow needs isolated Windows GUI (FURY_HOME does not isolate WebView2).
+V8 0301: core/verify/verify-0301.py added. Repo Chromium 157.0.8103.39 pins V8 440c1c463e2e528c309af5067952e7b11631507f. Installed Fury Chromium 158.0.8127.89 repros prepareStackTrace in console and Error preview; 1/3 pass, expected failure, not 157 build evidence.
+Waits: V8 patch/build against pin; Windows measured personas from contributors; EV certificate from release owner; trusted DB-IP City MMDB. Supplier live exit check awaits operator; none made. Mac work deferred.
+Authorized: commit/push to user fork origin=a5116107/pibrowse; upstream fetch-only. No PR/release/deploy/signing; preserve AGPL/NOTICE.
+Next=implement/verify 0301 if pinned source and Windows build inputs are available; otherwise keep exact source/build dependency open. Desktop UI, personas, EV cert and GeoIP file await named owners. Do not touch active GUI/profiles.
 <!-- resume:end -->
 
 ## Goal and acceptance

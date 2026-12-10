@@ -515,6 +515,19 @@ iframe (`same-origin`, `about:blank`, `srcdoc`), `crossContext.disagreementCount
   gclient-проект, из которого нет пути к `//components/fury`. Патч 0301 поэтому не написан, и
   это записано, а не сделано наполовину.
 
+  Версии не смешиваем: `core/CHROMIUM_VERSION` закреплён на Chromium
+  `157.0.8103.39`, официальный `DEPS` этого тега закрепляет V8
+  `440c1c463e2e528c309af5067952e7b11631507f` (`chromium/8103_38`). Исходник
+  `src/inspector/value-mirror.cc` в этом revision читает собственный `.stack`
+  через `getErrorProperty`; `src/execution/messages.h` отдельно предупреждает,
+  что форматирование stack может вызвать произвольный JavaScript через
+  `Error.prepareStackTrace`. Новый `core/verify/verify-0301.py` проверяет обе
+  поверхности отдельно. На установленном Fury Chromium `158.0.8127.89`
+  (проверено 11.12.2026) обе проверки воспроизвели утечку: console serialization
+  вызвала formatter 1 раз, а `Runtime.evaluate` Error preview — ещё 1 раз.
+  Это реальная 158 runtime-репродукция, не доказательство сборки 157. Патч и
+  сборочная проверка V8 `440c1c…` остаются незавершёнными.
+
 Когда пользователь **сознательно** подключается через Local API — CDP включён, и это
 нормально: он сам решает, куда так ходить. Но по умолчанию профиль должен быть чист.
 

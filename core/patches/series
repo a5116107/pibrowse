@@ -654,9 +654,14 @@
 # value-mirror.cc's own object->Get, which no embedder hook intercepts — a
 # Blink-side valueSubtype override covers descriptionForError and NOT the
 # preview, so a patch there applies, compiles, links and still leaks. The only
-# layer covering both readers is v8/src/inspector, and //v8 is a separate
-# gclient project with no path to //components/fury: fury::FuryConfig::Get()
-# would not link, and no patch in this series touches v8/ today.
+# layer covering both readers is v8/src/inspector. Chromium 157.0.8103.39's
+# official DEPS pins V8 440c1c463e2e528c309af5067952e7b11631507f
+# (chromium/8103_38); that is the patch target. The regression harness is
+# core/verify/verify-0301.py. On installed Fury Chromium 158.0.8127.89 it
+# independently reproduces prepareStackTrace in console serialization and
+# Error preview; this is runtime evidence for 158, not a build result for 157.
+# //v8 remains a separate gclient project with no path to //components/fury;
+# fury::FuryConfig::Get() would not link, and no patch in this series touches v8/.
 #
 # So it needs either a v8 patch with its own config channel, or a decision that
 # an operator driving a profile over CDP accepts a timing tell. Written down

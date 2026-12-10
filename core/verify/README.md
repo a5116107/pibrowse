@@ -48,6 +48,12 @@ require inspection of the newly built app in a disposable acceptance session.
 node nor python-websockets is on this machine, and a verification that depends
 on installing something is a verification that gets skipped.
 
+`verify-0301.py <core binary>` checks that V8 Inspector does not execute a
+page's `Error.prepareStackTrace` while serializing `console.log(new Error())`
+or previewing an Error returned by `Runtime.evaluate`. Both are separate claims;
+the check fails when either path invokes page code. Run it against the exact
+new core being accepted, not a different installed browser.
+
 ## Writing one
 
 State claims, not steps. "position is the configured one" is a claim; "call
