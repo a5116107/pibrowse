@@ -786,7 +786,7 @@ export const uk: Record<Key, string> = {
   "px.rotated": "Провайдер прийняв запит. Перевірте ще раз, щоб побачити новий вихід.",
   "px.checker": "Перевірка IP",
   "px.checkerDefault": "типово (ipinfo.io)",
-  "px.checkerHint": "Укажіть URL, що повертає JSON з ip, country, city і timezone, або шлях до сумісного файлу .mmdb. IP виходу й далі надходить від сервісу перевірки через проксі; локальні дані замінюють лише наявні поля. DB-IP City Lite поширюється за CC BY 4.0; вкажіть DB-IP.com.",
+  "px.checkerHint": "Укажіть URL, що повертає JSON з ip, country, city і timezone, або шлях до сумісного файлу .mmdb. IP виходу й далі надходить від сервісу перевірки через проксі; локальні дані замінюють лише наявні поля. Охоплення й точність DB-IP City Lite нижчі, ніж у повної бази; ліцензія CC BY 4.0, вкажіть DB-IP.com.",
   "px.configure": "Налаштувати",
   "px.newInline": "Нове проксі…",
   "px.saved": "Збережено",

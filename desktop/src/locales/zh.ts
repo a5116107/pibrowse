@@ -776,7 +776,7 @@ export const zh: Record<Key, string> = {
   "px.rotated": "服务商已接受。重新检测以查看新出口。",
   "px.checker": "IP 检测地址",
   "px.checkerDefault": "默认（ipinfo.io）",
-  "px.checkerHint": "可填写返回 ip、country、city、timezone 的检测服务 URL，或兼容 .mmdb 数据库的完整路径。出口 IP 仍由代理对应的检测服务提供；本地库只覆盖实际包含的字段。DB-IP City Lite 采用 CC BY 4.0，需注明 DB-IP.com 来源。",
+  "px.checkerHint": "可填写返回 ip、country、city、timezone 的检测服务 URL，或兼容 .mmdb 数据库的完整路径。出口 IP 仍由代理对应的检测服务提供；本地库只覆盖实际包含的字段。DB-IP City Lite 的覆盖率和准确度低于完整数据库，采用 CC BY 4.0，需注明 DB-IP.com 来源。",
   "px.configure": "配置",
   "px.newInline": "新建代理…",
   "px.saved": "已保存",

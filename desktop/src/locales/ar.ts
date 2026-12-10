@@ -786,7 +786,7 @@ export const ar: Record<Key, string> = {
   "px.rotated": "قبله المزوّد. افحص مرة أخرى لترى المخرج الجديد.",
   "px.checker": "أداة فحص IP",
   "px.checkerDefault": "الافتراضي (ipinfo.io)",
-  "px.checkerHint": "استخدم عنوان URL يعيد JSON بالحقول ip وcountry وcity وtimezone، أو مسار ملف .mmdb متوافق. يظل عنوان IP للخروج قادماً من خدمة الفحص عبر البروكسي؛ ولا تستبدل البيانات المحلية إلا الحقول الموجودة فيها. بيانات DB-IP City Lite مرخصة وفق CC BY 4.0؛ اذكر DB-IP.com.",
+  "px.checkerHint": "استخدم عنوان URL يعيد JSON بالحقول ip وcountry وcity وtimezone، أو مسار ملف .mmdb متوافق. يظل عنوان IP للخروج قادماً من خدمة الفحص عبر البروكسي؛ ولا تستبدل البيانات المحلية إلا الحقول الموجودة فيها. تغطية ودقة DB-IP City Lite أقل من قاعدة البيانات الكاملة؛ وهي بترخيص CC BY 4.0، مع ذكر DB-IP.com.",
   "px.configure": "إعداد",
   "px.newInline": "بروكسي جديد…",
   "px.saved": "تم الحفظ",

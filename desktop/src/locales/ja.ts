@@ -786,7 +786,7 @@ export const ja: Record<Key, string> = {
   "px.rotated": "プロバイダーが受け付けました。もう一度確認すると、新しい出口が分かります。",
   "px.checker": "IP チェッカー",
   "px.checkerDefault": "既定 (ipinfo.io)",
-  "px.checkerHint": "ip、country、city、timezone を含む JSON を返す URL、または互換性のある .mmdb ファイルのパスを指定します。出口 IP は引き続きプロキシ経由で検査サービスから取得し、ローカルデータは含まれる項目だけを置き換えます。DB-IP City Lite は CC BY 4.0 です。DB-IP.com を出典として記載してください。",
+  "px.checkerHint": "ip、country、city、timezone を含む JSON を返す URL、または互換性のある .mmdb ファイルのパスを指定します。出口 IP は引き続きプロキシ経由で検査サービスから取得し、ローカルデータは含まれる項目だけを置き換えます。DB-IP City Lite は完全版より対象範囲と精度が低く、CC BY 4.0 です。DB-IP.com を出典として記載してください。",
   "px.configure": "設定",
   "px.newInline": "新規プロキシ…",
   "px.saved": "保存しました",

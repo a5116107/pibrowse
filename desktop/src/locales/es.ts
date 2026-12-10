@@ -786,7 +786,7 @@ export const es: Record<Key, string> = {
   "px.rotated": "El proveedor lo aceptó. Vuelve a comprobar para ver la nueva salida.",
   "px.checker": "Verificador de IP",
   "px.checkerDefault": "por defecto (ipinfo.io)",
-  "px.checkerHint": "Usa una URL que devuelva JSON con ip, country, city y timezone, o la ruta de un .mmdb compatible. El servicio de comprobación sigue proporcionando la IP de salida a través del proxy; los datos locales solo sustituyen los campos que contienen. DB-IP City Lite usa CC BY 4.0; cita DB-IP.com.",
+  "px.checkerHint": "Usa una URL que devuelva JSON con ip, country, city y timezone, o la ruta de un .mmdb compatible. El servicio de comprobación sigue proporcionando la IP de salida a través del proxy; los datos locales solo sustituyen los campos que contienen. DB-IP City Lite tiene menor cobertura y precisión que la base completa; usa CC BY 4.0 y requiere citar DB-IP.com.",
   "px.configure": "Configurar",
   "px.newInline": "Nuevo proxy…",
   "px.saved": "Guardado",

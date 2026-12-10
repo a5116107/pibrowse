@@ -5,7 +5,7 @@ Task=Windows-only + GeoIP;status=local verified/runtime waits;repo=pibrowse/main
 Windows x64 is the only current acceptance target. Preserve other OS code/results; Intel Mac build and macOS runner are deferred, not complete.
 User authorized local commits/push to origin; origin=a5116107/pibrowse; upstream=aronhy/pibrowse fetch-only; base=c89bd5d9912a4da1c78cbb75ba042d3b541d59a0. No PR/release/deploy/signing; retain AGPL/NOTICE.
 GeoIP: DB-IP City Lite MMDB selected, CC BY 4.0 with attribution; manual monthly replacement; no bundled/auto-download data. No timezone field: checker supplies exit IP/IANA zone. Source policy and 15-language hint updated.
-Verification: desktop npm run build passed (408.98 kB/gzip 133.24); 15 locale hints, 5 Markdown links, git diff --check, state budget passed. Prior desktop60, Rust desktop57/parser14/agent299 pass; nine-context browser captures retain Chromium Widevine and Camoufox locale/canvas/scrollbar findings.
+Verification: desktop npm run build passed (409.04 kB/gzip 133.26); 15 locale hints, 5 Markdown links, git diff --check, state budget passed. Prior desktop60, Rust desktop57/parser14/agent299 pass; nine-context browser captures retain Chromium Widevine and Camoufox locale/canvas/scrollbar findings.
 GeoIP runtime file load: HEAD requests to official DB-IP MMDB via Invoke-WebRequest and curl.exe failed TLS/SChannel after HTTP CONNECT. No certificate bypass. Owner=host/network; release=trusted TLS path or a locally supplied official DB file.
 Provider API is manual (1024Proxy/BestGo); no live supplier request, quota use, credentials or exit check. Temp cleanup of %TEMP%/fury-probe-test (17B), fury-probe-test-269932 (19B), empty playwright-artifacts-OISDTy (0B) was blocked by host policy; owner=host, release=permit exact removal.
 Current waits=4: V8 0301 source/design (core team); 28–48 real Windows personas (contributors); Windows EV certificate (release owner); GeoIP Windows file load (host/network). Deferred=Intel Mac build/macOS runner. Other waits: supplier live result/exit (operator); exact temp cleanup permission (host). Next=Windows MMDB load after trusted TLS/local file; otherwise await V8 source, 28–48 real Windows profiles, EV cert, operator result, host cleanup permission.
@@ -33,8 +33,9 @@ Current waits=4: V8 0301 source/design (core team); 28–48 real Windows persona
   exercised in this preview.
 - Local GeoIP MMDB path support already exists in agent/src/geoip.rs and is
   used by both proxy checks and exit resolution. DB-IP City Lite is selected
-  for country/city/coordinates under CC BY 4.0; manual file replacement,
-  attribution and checker-supplied IANA timezone are documented. No database is
+  for country/city/coordinates under CC BY 4.0; lower coverage/accuracy and
+  approximate coordinates are disclosed. Manual replacement, attribution and
+  checker-supplied IANA timezone are documented. No database is
   bundled or auto-downloaded; live Windows file loading remains unverified.
 - Competitor captures on the Windows host are retained only under the ignored
   `tools/detect-suite/baselines/` path. The 1.33 GiB Camoufox cache and the

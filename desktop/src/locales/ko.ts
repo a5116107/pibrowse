@@ -786,7 +786,7 @@ export const ko: Record<Key, string> = {
   "px.rotated": "제공업체가 요청을 받아들였습니다. 다시 확인하면 새 출구를 볼 수 있습니다.",
   "px.checker": "IP 확인 서비스",
   "px.checkerDefault": "기본값(ipinfo.io)",
-  "px.checkerHint": "ip, country, city, timezone이 포함된 JSON을 반환하는 URL 또는 호환되는 .mmdb 파일 경로를 입력하세요. 출구 IP는 계속 프록시를 통해 검사 서비스에서 가져오며, 로컬 데이터는 포함된 필드만 대체합니다. DB-IP City Lite는 CC BY 4.0 라이선스입니다. DB-IP.com을 출처로 표시하세요.",
+  "px.checkerHint": "ip, country, city, timezone이 포함된 JSON을 반환하는 URL 또는 호환되는 .mmdb 파일 경로를 입력하세요. 출구 IP는 계속 프록시를 통해 검사 서비스에서 가져오며, 로컬 데이터는 포함된 필드만 대체합니다. DB-IP City Lite는 전체 데이터베이스보다 범위와 정확도가 낮으며 CC BY 4.0 라이선스입니다. DB-IP.com을 출처로 표시하세요.",
   "px.configure": "설정",
   "px.newInline": "새 프록시…",
   "px.saved": "저장됨",

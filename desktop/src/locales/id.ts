@@ -786,7 +786,7 @@ export const id: Record<Key, string> = {
   "px.rotated": "Penyedia menerimanya. Periksa lagi untuk melihat jalur keluar baru.",
   "px.checker": "Pemeriksa IP",
   "px.checkerDefault": "default (ipinfo.io)",
-  "px.checkerHint": "Gunakan URL yang mengembalikan JSON berisi ip, country, city, dan timezone, atau path .mmdb yang kompatibel. IP keluar tetap diperoleh dari layanan pemeriksa melalui proxy; data lokal hanya mengganti kolom yang tersedia. DB-IP City Lite berlisensi CC BY 4.0; cantumkan DB-IP.com.",
+  "px.checkerHint": "Gunakan URL yang mengembalikan JSON berisi ip, country, city, dan timezone, atau path .mmdb yang kompatibel. IP keluar tetap diperoleh dari layanan pemeriksa melalui proxy; data lokal hanya mengganti kolom yang tersedia. Cakupan dan akurasi DB-IP City Lite lebih rendah daripada basis data lengkap; lisensi CC BY 4.0, cantumkan DB-IP.com.",
   "px.configure": "Konfigurasi",
   "px.newInline": "Proxy baru…",
   "px.saved": "Tersimpan",

@@ -865,7 +865,7 @@ const en = {
   "px.rotated": "The provider accepted it. Check again to see the new exit.",
   "px.checker": "IP checker",
   "px.checkerDefault": "default (ipinfo.io)",
-  "px.checkerHint": "Use a URL returning JSON with ip, country, city and timezone, or a compatible .mmdb path. The checker still provides the exit IP through the proxy; local data overrides only fields it contains. DB-IP City Lite is CC BY 4.0; credit DB-IP.com.",
+  "px.checkerHint": "Use a URL returning JSON with ip, country, city and timezone, or a compatible .mmdb path. The checker still provides the exit IP through the proxy; local data overrides only fields it contains. DB-IP City Lite has lower coverage and accuracy than the full database; it is CC BY 4.0. Credit DB-IP.com.",
   "px.configure": "Configure",
   "px.newInline": "New proxy…",
   "px.saved": "Saved",

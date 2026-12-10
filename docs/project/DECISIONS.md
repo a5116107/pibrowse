@@ -13,11 +13,13 @@ Windows. Windows work such as the EV signing dependency remains in scope.
 
 Choose the monthly DB-IP City Lite MMDB under CC BY 4.0, with attribution to
 DB-IP, as the optional local source for country, city, and coordinates. Its
-Lite edition has no timezone field; keep the configured checker as the source
-of the exit IP and IANA timezone, and let existing per-field fallback fill
-missing values. The user supplies the downloaded file path. Do not bundle the
-database or fetch it in the background; update by manually replacing the file.
-This avoids a subscription, stored account token, and runtime data downloads.
+Lite edition has lower coverage and accuracy than the full database, has no
+timezone field, and provides approximate coordinates. Keep the configured
+checker as the source of the exit IP and IANA timezone, and let existing
+per-field fallback fill missing values. The user supplies the downloaded file
+path. Do not bundle the database or fetch it in the background; update by
+manually replacing the file. The application does not store a provider token or
+fetch data at runtime.
 Source, fields, license, and distribution strategy are selected; downloading
 and loading the file on Windows remains unverified.
 
