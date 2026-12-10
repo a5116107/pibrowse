@@ -130,6 +130,22 @@ pub async fn export(ws_endpoint: &str) -> anyhow::Result<Vec<serde_json::Value>>
         .unwrap_or_default())
 }
 
+/// Clear only persistent data owned by one web origin. The selection is
+/// intentionally separate from `Network.clearBrowserCache`: the latter is a
+/// shared HTTP response cache and has no origin-scoped clear operation.
+pub async fn clear_site_data(ws_endpoint: &str, origin: &str) -> anyhow::Result<()> {
+    let mut cdp = Cdp::connect(ws_endpoint).await?;
+    cdp.call(
+        "Storage.clearDataForOrigin",
+        serde_json::json!({
+            "origin": origin,
+            "storageTypes": "cookies,file_systems,indexeddb,local_storage,service_workers,cache_storage,websql"
+        }),
+    )
+    .await?;
+    Ok(())
+}
+
 /// Add cookies to the profile.
 ///
 /// Additive, not replacing. Clearing first would make a failed import
@@ -253,6 +269,7 @@ pub(crate) fn prepare(cookies: &[serde_json::Value]) -> anyhow::Result<Vec<serde
 #[cfg(test)]
 mod tests {
     use super::*;
+    use futures_util::{SinkExt, StreamExt};
 
     #[test]
     fn a_cookie_editor_export_becomes_something_cdp_accepts() {
@@ -328,5 +345,52 @@ mod tests {
             .await
             .is_err());
         assert!(Cdp::connect("wss://127.0.0.1.evil.com:9222/x").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn site_cleanup_targets_only_the_origin_storage_types() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();
+            let message = socket.next().await.unwrap().unwrap();
+            let request: serde_json::Value =
+                serde_json::from_str(message.to_text().unwrap()).unwrap();
+            assert_eq!(request["method"], "Storage.clearDataForOrigin");
+            assert_eq!(request["params"]["origin"], "https://example.com");
+            let types = request["params"]["storageTypes"].as_str().unwrap();
+            for expected in [
+                "cookies",
+                "file_systems",
+                "indexeddb",
+                "local_storage",
+                "service_workers",
+                "cache_storage",
+                "websql",
+            ] {
+                assert!(
+                    types.split(',').any(|item| item == expected),
+                    "missing {expected}"
+                );
+            }
+            assert!(!types.split(',').any(|item| item == "http_cache"));
+            socket
+                .send(tokio_tungstenite::tungstenite::Message::Text(
+                    serde_json::json!({ "id": request["id"], "result": {} })
+                        .to_string()
+                        .into(),
+                ))
+                .await
+                .unwrap();
+        });
+
+        clear_site_data(
+            &format!("ws://{address}/devtools/browser/test"),
+            "https://example.com",
+        )
+        .await
+        .unwrap();
+        server.await.unwrap();
     }
 }

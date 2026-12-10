@@ -3476,6 +3476,22 @@ pub async fn export_cookies(id: String) -> R<serde_json::Value> {
     Ok(crate::agent::call("profile.cookies.export", serde_json::json!({ "id": id })).await?)
 }
 
+/// Read the local profile's recent site history. The Agent redacts URL details.
+#[tauri::command]
+pub async fn profile_history(id: String) -> R<serde_json::Value> {
+    Ok(crate::agent::call("profile.history", serde_json::json!({ "id": id })).await?)
+}
+
+/// Clear cookies and persistent website storage for one history origin.
+#[tauri::command]
+pub async fn clear_site_data(id: String, origin: String) -> R<serde_json::Value> {
+    Ok(crate::agent::call(
+        "profile.siteData.clear",
+        serde_json::json!({ "id": id, "origin": origin }),
+    )
+    .await?)
+}
+
 #[tauri::command]
 pub async fn import_cookies(id: String, cookies: serde_json::Value) -> R<serde_json::Value> {
     Ok(crate::agent::call(

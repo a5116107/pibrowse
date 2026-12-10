@@ -194,6 +194,8 @@ fn main() {
             commands::parse_proxy_line,
             commands::sniff_proxy_kind,
             commands::export_cookies,
+            commands::profile_history,
+            commands::clear_site_data,
             commands::extensions,
             commands::install_extension,
             commands::remove_extension,

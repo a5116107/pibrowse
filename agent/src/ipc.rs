@@ -948,6 +948,42 @@ impl Agent {
                 Ok(serde_json::to_value(u)?)
             }
 
+            // The site's history is read directly from Chromium's existing
+            // database. The helper opens it read-only and removes URL paths,
+            // query strings and fragments before the UI sees any row.
+            "profile.history" => {
+                let id = str_param(&params, "id")?;
+                check_profile_id(&id)?;
+                if self.store.profile(&id).await?.is_none() {
+                    anyhow::bail!("no local profile {id}");
+                }
+                Ok(serde_json::to_value(
+                    crate::history::read(&paths::profile_dir(&id)).await?,
+                )?)
+            }
+
+            // Clear only the selected origin's stored site data. The origin
+            // must be both canonical and present in this profile's history;
+            // the CDP storage selection deliberately excludes shared HTTP cache.
+            "profile.siteData.clear" => {
+                let id = str_param(&params, "id")?;
+                check_profile_id(&id)?;
+                if self.store.profile(&id).await?.is_none() {
+                    anyhow::bail!("no local profile {id}");
+                }
+                let requested_origin = str_param(&params, "origin")?;
+                let origin = crate::history::validate_origin(&requested_origin)?;
+                let history = crate::history::read(&paths::profile_dir(&id)).await?;
+                if !history.iter().any(|visit| visit.origin == origin) {
+                    anyhow::bail!("site origin is not present in this profile's recent history");
+                }
+                self.with_profile_cdp(&id, move |ws| async move {
+                    crate::cookies::clear_site_data(&ws, &origin).await?;
+                    Ok(json!({ "origin": origin, "cleared": true }))
+                })
+                .await
+            }
+
             // Removes the caches and nothing else. The list is
             // bundle::SKIP_CACHES — the same one the sync uses, chosen by
             // measuring real profiles, and deliberately NOT containing
@@ -2934,65 +2970,20 @@ impl Agent {
                 } else {
                     Vec::new()
                 };
-
-                let open = self
-                    .running
-                    .lock()
-                    .await
-                    .get(&id)
-                    .and_then(|r| r.ws_endpoint.clone());
-
-                let (ws, opened_here) = match open {
-                    Some(ws) => (ws, false),
-                    None => {
-                        if self.running.lock().await.contains_key(&id) {
-                            anyhow::bail!(
-                                "this profile is open without a debugging port, so its cookies \
-                                 cannot be reached. Close it and try again, or launch it with \
-                                 CDP enabled"
-                            );
-                        }
-                        let out = self.launch(&id, None, None, None, None, true, false).await?;
-                        let ws = out
-                            .get("ws_endpoint")
-                            .and_then(|v| v.as_str())
-                            .map(str::to_string)
-                            .ok_or_else(|| {
-                                anyhow::anyhow!(
-                                    "the browser started but never wrote a debugging endpoint, so \
-                                     there is nothing to read cookies through"
-                                )
-                            })?;
-                        (ws, true)
+                self.with_profile_cdp(&id, move |ws| async move {
+                    if importing {
+                        let result = crate::cookies::import(&ws, &incoming).await?;
+                        Ok(json!({
+                            "imported": result.accepted,
+                            "session_only": result.session_only,
+                            "skipped": result.skipped,
+                        }))
+                    } else {
+                        let cookies = crate::cookies::export(&ws).await?;
+                        Ok(json!({ "cookies": cookies }))
                     }
-                };
-
-                let result = if importing {
-                    crate::cookies::import(&ws, &incoming).await.map(|r| {
-                        json!({
-                            "imported": r.accepted,
-                            // Named rather than buried: a session cookie does
-                            // not survive the profile closing, and this call
-                            // closes it.
-                            "session_only": r.session_only,
-                            "skipped": r.skipped,
-                        })
-                    })
-                } else {
-                    crate::cookies::export(&ws)
-                        .await
-                        .map(|c| json!({ "cookies": c }))
-                };
-
-                // Closed whatever happened. A browser left running because the
-                // import failed is a locked profile nobody else can open, and
-                // the operator has no reason to know it is there.
-                if opened_here {
-                    if let Err(e) = self.stop(&id).await {
-                        tracing::warn!(error = %e, "could not close the profile after a cookie exchange");
-                    }
-                }
-                result
+                })
+                .await
             }
 
             "profile.pack" => {
@@ -4398,6 +4389,65 @@ impl Agent {
             tracing::warn!(error = %e, "could not write extension-sources.json");
         }
         not_asked
+    }
+
+    /// Run one CDP operation against a profile, opening it with CDP enabled
+    /// only when it was stopped already. Any profile opened here is closed on
+    /// both success and failure; an already-running profile stays open.
+    async fn with_profile_cdp<T, F, Fut>(&self, profile_id: &str, operation: F) -> anyhow::Result<T>
+    where
+        F: FnOnce(String) -> Fut,
+        Fut: std::future::Future<Output = anyhow::Result<T>>,
+    {
+        let open = self
+            .running
+            .lock()
+            .await
+            .get(profile_id)
+            .and_then(|running| running.ws_endpoint.clone());
+
+        let (ws, opened_here) = match open {
+            Some(ws) => (ws, false),
+            None => {
+                if self.running.lock().await.contains_key(profile_id) {
+                    anyhow::bail!(
+                        "this profile is open without a debugging port. Close it and try again, or launch it with CDP enabled"
+                    );
+                }
+                let out = self.launch(profile_id, None, None, None, None, true, false).await?;
+                let Some(ws) = out
+                    .get("ws_endpoint")
+                    .and_then(|value| value.as_str())
+                    .map(str::to_string)
+                else {
+                    let error = anyhow::anyhow!(
+                        "the browser started but did not provide a debugging endpoint"
+                    );
+                    return match self.stop(profile_id).await {
+                        Ok(_) => Err(error),
+                        Err(close_error) => Err(anyhow::anyhow!(
+                            "{error:#}; closing the profile also failed: {close_error:#}"
+                        )),
+                    };
+                };
+                (ws, true)
+            }
+        };
+
+        let result = operation(ws).await;
+        if !opened_here {
+            return result;
+        }
+        match (result, self.stop(profile_id).await) {
+            (Ok(value), Ok(_)) => Ok(value),
+            (Err(error), Ok(_)) => Err(error),
+            (Ok(_), Err(close_error)) => Err(anyhow::anyhow!(
+                "the operation completed, but the profile could not be closed: {close_error:#}"
+            )),
+            (Err(error), Err(close_error)) => Err(anyhow::anyhow!(
+                "{error:#}; closing the profile also failed: {close_error:#}"
+            )),
+        }
     }
 
     async fn stop(&self, profile_id: &str) -> anyhow::Result<serde_json::Value> {

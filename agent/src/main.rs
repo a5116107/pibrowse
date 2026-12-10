@@ -23,6 +23,7 @@ mod logging;
 mod ext;
 mod extsets;
 mod geoip;
+mod history;
 mod http;
 mod import_browser;
 mod import_antidetect;

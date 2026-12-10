@@ -401,6 +401,13 @@ export interface Usage {
   files: number;
 }
 
+export interface SiteVisit {
+  origin: string;
+  title: string;
+  visit_count: number;
+  last_visit_ms: number;
+}
+
 /** Mirrors fury_shared::overrides::MachineOverrides. Every key optional. */
 export interface MachineOverrides {
   ui_locale?: string;
@@ -1321,6 +1328,10 @@ export const api = {
 
   exportCookies: (id: string): Promise<{ cookies: unknown[] }> =>
     cmd("export_cookies", { id }),
+  profileHistory: (id: string): Promise<SiteVisit[]> =>
+    cmd<SiteVisit[]>("profile_history", { id }),
+  clearSiteData: (id: string, origin: string): Promise<{ origin: string; cleared: boolean }> =>
+    cmd("clear_site_data", { id, origin }),
   importCookies: (
     id: string,
     cookies: unknown[],

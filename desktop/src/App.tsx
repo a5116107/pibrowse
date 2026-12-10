@@ -37,6 +37,9 @@ const BulkProfiles = lazy(() =>
 const Cookies = lazy(() =>
   import("./components/Cookies").then(({ Cookies }) => ({ default: Cookies })),
 );
+const ProfileHistory = lazy(() =>
+  import("./components/ProfileHistory").then(({ ProfileHistory }) => ({ default: ProfileHistory })),
+);
 const Extensions = lazy(() =>
   import("./components/Extensions").then(({ Extensions }) => ({ default: Extensions })),
 );
@@ -199,6 +202,7 @@ export function App() {
   const [csv, setCsv] = useState(false);
   const [gologin, setGologin] = useState(false);
   const [cookiesFor, setCookiesFor] = useState<Profile | null>(null);
+  const [historyFor, setHistoryFor] = useState<Profile | null>(null);
   const [extFor, setExtFor] = useState<Profile | null>(null);
   const [netFor, setNetFor] = useState<Profile | null>(null);
   // The synchronised group, polled while it runs so the banner's counter and
@@ -1736,6 +1740,11 @@ export function App() {
                     <button disabled={busy} onClick={() => setBulk(chosen[0])}>
                       {t("bar.cloneOne")}
                     </button>
+                    {chosen[0].origin === "local" && (
+                      <button disabled={busy} onClick={() => setHistoryFor(chosen[0])}>
+                        {t("history.open")}
+                      </button>
+                    )}
                     <button disabled={busy} onClick={() => setCookiesFor(chosen[0])}>
                       {t("bar.cookiesOne")}
                     </button>
@@ -2005,6 +2014,9 @@ export function App() {
 
         {cookiesFor && (
           <Cookies profile={cookiesFor} onClose={() => setCookiesFor(null)} />
+        )}
+        {historyFor && (
+          <ProfileHistory profile={historyFor} onClose={() => setHistoryFor(null)} />
         )}
         {warmFor && (
           <WarmDialog
