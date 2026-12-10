@@ -1,35 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright 2026 Bogdan Shapovalov and the Fury authors
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { brandName } from "./brand";
 import { useI18n, type Key } from "./i18n";
 import { api, ApiError, type LocalProxy, type Me, type MirrorStatus, type Profile, type Project, type Shell, type UpdateProgress, type WarmProgress, type Farm } from "./api";
 import { Login } from "./components/Login";
-import { ProfileDialog, type ProfileDraft } from "./components/ProfileDialog";
-import { BulkProfiles } from "./components/BulkProfiles";
-import { Cookies } from "./components/Cookies";
-import { Extensions } from "./components/Extensions";
-import { NetworkReport } from "./components/NetworkReport";
-import { BookmarksView } from "./components/BookmarksView";
-import { ExtensionsView } from "./components/ExtensionsView";
-import { AssistantsView } from "./components/AssistantsView";
-import { WarmDialog } from "./components/WarmDialog";
+import type { ProfileDraft } from "./components/ProfileDialog";
 import { useAsk } from "./components/Ask";
-import { CommandPalette, type Command } from "./components/CommandPalette";
+import type { Command } from "./components/CommandPalette";
 import { ProfileTable, isOpenHere } from "./components/ProfileTable";
-import { Proxies } from "./components/Proxies";
-import { Trash } from "./components/Trash";
-import { Users } from "./components/Users";
 import { ServerSetup } from "./components/ServerSetup";
 import { Enrol } from "./components/Enrol";
 import { Signup } from "./components/Signup";
-import { Settings } from "./components/Settings";
 import { Sidebar, type View } from "./components/Sidebar";
-import { ShareDialog } from "./components/ShareDialog";
-import { CsvImport } from "./components/CsvImport";
-import { AntidetectImport } from "./components/AntidetectImport";
-import { BrowserImport } from "./components/BrowserImport";
 import { IconButton } from "./components/Icon";
 import { useTheme } from "./theme";
 import { assess, exitSharing } from "./consistency";
@@ -41,6 +25,63 @@ import { defaultWorkspacePreferences, selectWorkspaceProfiles, visibleSelectionS
 import { workspaceLabels } from "./profileWorkspaceI18n";
 import { useProfileWorkspace } from "./useProfileWorkspace";
 import { nextNumber } from "./quickCreate";
+
+// Secondary pages and dialogs are loaded when opened, keeping the common
+// profile list out of the cost of features the operator may never use.
+const ProfileDialog = lazy(() =>
+  import("./components/ProfileDialog").then(({ ProfileDialog }) => ({ default: ProfileDialog })),
+);
+const BulkProfiles = lazy(() =>
+  import("./components/BulkProfiles").then(({ BulkProfiles }) => ({ default: BulkProfiles })),
+);
+const Cookies = lazy(() =>
+  import("./components/Cookies").then(({ Cookies }) => ({ default: Cookies })),
+);
+const Extensions = lazy(() =>
+  import("./components/Extensions").then(({ Extensions }) => ({ default: Extensions })),
+);
+const NetworkReport = lazy(() =>
+  import("./components/NetworkReport").then(({ NetworkReport }) => ({ default: NetworkReport })),
+);
+const BookmarksView = lazy(() =>
+  import("./components/BookmarksView").then(({ BookmarksView }) => ({ default: BookmarksView })),
+);
+const ExtensionsView = lazy(() =>
+  import("./components/ExtensionsView").then(({ ExtensionsView }) => ({ default: ExtensionsView })),
+);
+const AssistantsView = lazy(() =>
+  import("./components/AssistantsView").then(({ AssistantsView }) => ({ default: AssistantsView })),
+);
+const WarmDialog = lazy(() =>
+  import("./components/WarmDialog").then(({ WarmDialog }) => ({ default: WarmDialog })),
+);
+const CommandPalette = lazy(() =>
+  import("./components/CommandPalette").then(({ CommandPalette }) => ({ default: CommandPalette })),
+);
+const Proxies = lazy(() =>
+  import("./components/Proxies").then(({ Proxies }) => ({ default: Proxies })),
+);
+const Trash = lazy(() =>
+  import("./components/Trash").then(({ Trash }) => ({ default: Trash })),
+);
+const Users = lazy(() =>
+  import("./components/Users").then(({ Users }) => ({ default: Users })),
+);
+const Settings = lazy(() =>
+  import("./components/Settings").then(({ Settings }) => ({ default: Settings })),
+);
+const ShareDialog = lazy(() =>
+  import("./components/ShareDialog").then(({ ShareDialog }) => ({ default: ShareDialog })),
+);
+const CsvImport = lazy(() =>
+  import("./components/CsvImport").then(({ CsvImport }) => ({ default: CsvImport })),
+);
+const AntidetectImport = lazy(() =>
+  import("./components/AntidetectImport").then(({ AntidetectImport }) => ({ default: AntidetectImport })),
+);
+const BrowserImport = lazy(() =>
+  import("./components/BrowserImport").then(({ BrowserImport }) => ({ default: BrowserImport })),
+);
 
 /** What the browser build the agent asks for changes, for the bar that offers
  *  it. One sentence for every build told a Mac being offered 0.3.8 about a
@@ -1731,6 +1772,7 @@ export function App() {
         {/* No project selected is not the same as a project with no profiles,
             and saying the latter to someone who has been granted nothing sends
             them looking for a profile list that was never theirs. */}
+        <Suspense fallback={<div className="notice" role="status">{t("aud.loading")}</div>}>
         {view === "proxies" && <Proxies profiles={profiles} local={local} myEmail={me?.email ?? null} />}
         {view === "extensions" && <ExtensionsView profiles={profiles} projects={projects} />}
         {view === "bookmarks" && <BookmarksView profiles={profiles} />}
@@ -1754,6 +1796,7 @@ export function App() {
             }}
           />
         )}
+        </Suspense>
 
         {/* Borrowed profiles, in a room of their own.
             Not merged into the main list, and deliberately: one of these can be
@@ -1846,6 +1889,7 @@ export function App() {
           </div>
         )}
 
+        <Suspense fallback={<div className="notice" role="status">{t("aud.loading")}</div>}>
         {sharing && (
           <ShareDialog
             profiles={sharing}
@@ -1982,6 +2026,7 @@ export function App() {
             onClose={() => setExtFor(null)}
           />
         )}
+        </Suspense>
       </main>
     </div>
   );
