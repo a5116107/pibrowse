@@ -96,10 +96,6 @@ pub struct Member {
     /// When a click was last dispatched here — a navigation it causes must
     /// not also be broadcast as a navigation.
     last_click: Instant,
-    /// This window's motor profile: a fixed offset, a wheel scale, and its
-    /// own delay range.
-    offset: (f64, f64, f64),
-    delay: (u64, u64),
     /// Actions to perform here, in order. One worker per member drains it,
     /// pausing its own delay between actions — so five keystrokes arrive as
     /// five keystrokes in the right order at this window's own cadence, not as
@@ -185,8 +181,6 @@ impl Hub {
             sessions: Vec::new(),
             muted_until: Instant::now(),
             last_click: Instant::now() - Duration::from_secs(10),
-            offset: (offset.0, offset.1, scale),
-            delay,
             queue,
             url: String::new(),
         };

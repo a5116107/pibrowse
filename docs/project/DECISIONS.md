@@ -1,5 +1,35 @@
 # Project decisions
 
+## 2026-12-10 — Provider API import stays manual and uses the existing importer
+
+The operator supplied fixed request shapes for 1024Proxy and BestGo and chose
+manual extraction. The desktop exposes only these providers, validates region
+and batch size, and builds each URL itself rather than accepting an arbitrary
+address or storing provider credentials. Reqwest retains the host system proxy;
+DNS answers are screened for private destinations only when PiBrowse would
+connect directly, so a configured forwarder may resolve the provider itself.
+Redirects and retries are disabled; response time and bytes are bounded, and
+errors do not echo provider response text. Accepted entries use the existing
+shared proxy parser and the existing local/team save path. The BestGo endpoint
+uses HTTP, so the interface warns that proxy credentials in its response cross
+that route. This feature does not run proxy checks, rotate a provider session or
+display a session-expiry countdown. Network tests use a local fixture; live
+provider behavior, quota and actual exit remain operator-side acceptance.
+
+## 2026-12-10 — Keep Agent tests portable and remove dead runtime state
+
+The Windows full-suite failures were test assumptions: Unix `sleep` is absent,
+the `127.1` resolver shorthand is Unix-specific, and Windows probes PE version
+resources instead of running `--version`. Tests now spawn a timed child copy of
+the Rust test binary, check a Windows loopback IP literal, and use a malformed
+PE fixture on Windows. The old unused project profile-count query and tunnel
+peer copy were deleted; the soft-delete check exists only in test builds; Dock
+fields remain available on macOS without Windows dead-code warnings. Cargo's
+unused workspace `rust-version`/`repository` entries were also removed because
+no member inherited them. Verification on this Windows host: full Agent suite
+299 passed, 0 failed, 3 ignored; desktop suite 57 passed; Agent build has no
+warnings. These changes do not alter proxy or mirror runtime behavior.
+
 ## 2026-12-10 — Desktop Chromium profile import uses portable data only
 
 The agent already had source discovery and copy primitives, but the product had

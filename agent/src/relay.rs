@@ -1519,6 +1519,7 @@ mod tests {
     /// a name — and the OS resolver reads it as 127.0.0.1 (inet_aton). The
     /// same path a public name with a private answer takes (sslip.io, DNS
     /// rebinding), without needing the network to test it.
+    #[cfg(unix)]
     #[tokio::test]
     async fn with_no_proxy_a_name_that_resolves_here_is_refused() {
         let l = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
@@ -1544,6 +1545,19 @@ mod tests {
         assert!(answer.starts_with("HTTP/1.1 502"), "{answer:?}");
         assert_eq!(reached.load(std::sync::atomic::Ordering::SeqCst), 0);
         task.abort();
+    }
+
+    /// Windows does not resolve the Unix-only shorthand `127.1`; test the
+    /// platform's supported loopback literal instead and prove it is refused
+    /// before an upstream connection is attempted.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn with_no_proxy_a_loopback_ip_literal_is_refused() {
+        let relay = Relay::new(Upstream::Direct);
+        match relay.dial("127.0.0.1", 9).await.map(|_| ()) {
+            Err(RelayError::ConnectRejected { .. }) => {}
+            other => panic!("expected a local-target refusal, got {other:?}"),
+        }
     }
 
     /// The case that was measured: a public DNS name whose answer is a

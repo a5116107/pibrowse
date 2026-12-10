@@ -558,20 +558,6 @@ impl Store {
         Ok(detached)
     }
 
-    /// How many profiles a project would take with it.
-    ///
-    /// Asked before the confirmation is shown, so the dialog can name the
-    /// number instead of saying "and its profiles" — the difference between a
-    /// warning someone reads and one they click through.
-    pub async fn project_profile_count(&self, id: &str) -> anyhow::Result<i64> {
-        Ok(sqlx::query_scalar(
-            "SELECT count(*) FROM profiles WHERE project_id = ? AND deleted_at IS NULL",
-        )
-        .bind(id)
-        .fetch_one(&self.pool)
-        .await?)
-    }
-
     /// The project a fresh installation starts in, created on demand.
     ///
     /// Without it the first run would open on an empty sidebar and a "create a
@@ -1062,6 +1048,7 @@ impl Store {
 
     /// Rows that a soft delete hid. Used by the trash view and by the test that
     /// checks a delete is recoverable.
+    #[cfg(test)]
     pub async fn deleted_profile_exists(&self, id: &str) -> anyhow::Result<bool> {
         let n: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM profiles WHERE id = ? AND deleted_at IS NOT NULL",

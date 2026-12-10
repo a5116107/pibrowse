@@ -4854,6 +4854,29 @@ mod blocklist_name_tests {
 
 #[cfg(test)]
 mod exit_check_tests {
+    const STAND_IN_SLEEP_MS: &str = "FURY_TEST_STAND_IN_SLEEP_MS";
+
+    /// Runs inside a child copy of the test binary in place of an open browser.
+    /// It uses no platform-specific command and the ordinary test run exits at once.
+    #[test]
+    fn sleeping_browser_child() {
+        if let Ok(raw) = std::env::var(STAND_IN_SLEEP_MS) {
+            let millis = raw.parse::<u64>().expect("stand-in duration");
+            std::thread::sleep(std::time::Duration::from_millis(millis));
+        }
+    }
+
+    fn browser_child(milliseconds: u64) -> std::process::Child {
+        std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "ipc::exit_check_tests::sleeping_browser_child"])
+            .env(STAND_IN_SLEEP_MS, milliseconds.to_string())
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("spawn the browser stand-in")
+    }
+
     /// The exit check must not work when the proxy does not.
     ///
     /// It asks a third party where the traffic comes out, and the only thing
@@ -4878,7 +4901,7 @@ mod exit_check_tests {
         // SAFETY: the mutex above is what makes this single-threaded.
         unsafe { std::env::set_var("FURY_HOME", &home) };
         let agent = super::Agent::new().await.expect("an agent in a scratch home");
-        let child = std::process::Command::new("sleep").arg("1").spawn().unwrap();
+        let child = browser_child(1_000);
         agent.running.lock().await.insert(
             "p1".into(),
             super::Running {
@@ -4997,10 +5020,10 @@ mod exit_check_tests {
         std::fs::remove_dir_all(&home).ok();
     }
 
-    /// A `sleep` stands in for the browser, as above.
+    /// A child test process stands in for the browser, as above.
     fn stand_in(seconds: &str, ws: Option<&str>) -> super::Running {
         super::Running {
-            child: std::process::Command::new("sleep").arg(seconds).spawn().unwrap(),
+            child: browser_child(seconds.parse::<u64>().unwrap() * 1_000),
             server: None,
             profile_key: None,
             key_generation: None,

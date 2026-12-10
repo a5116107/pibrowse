@@ -17,6 +17,7 @@ mod agent;
 mod assistants;
 mod commands;
 mod crypto;
+mod proxy_provider;
 mod session;
 mod settings;
 mod update;
@@ -189,6 +190,7 @@ fn main() {
             commands::delete_template,
             commands::clone_profile,
             commands::import_proxies,
+            commands::extract_proxy_provider,
             commands::parse_proxy_line,
             commands::sniff_proxy_kind,
             commands::export_cookies,

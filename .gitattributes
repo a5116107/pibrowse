@@ -30,5 +30,9 @@
 *.gn  text eol=lf
 *.gni text eol=lf
 
+# Embedded byte-for-byte by both the agent and the desktop shell. Skill front
+# matter and the installed copy must not depend on Git for Windows defaults.
+shared/mcp/SKILL.md text eol=lf
+
 # PowerShell is the one place CRLF is the native convention.
 *.ps1 text eol=crlf

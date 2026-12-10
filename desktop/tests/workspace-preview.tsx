@@ -282,6 +282,15 @@ const stubs = {
     });
     return { saved, rejected };
   },
+  extractProxyProvider: async (provider: "1024proxy" | "bestgo", region: string, count: number, prefix: string) => {
+    if (params.get("provider-error") === "1") {
+      throw new ApiError(0, "Provider request failed.", null, "pp.providerNetwork");
+    }
+    const host = provider === "1024proxy" ? "us.1024proxy.io:3000" : "hk.rrp.bestgo.work:10000";
+    const lines = Array.from({ length: count }, (_, index) =>
+      `${host}:fixture-user-region-${region}-session-${index + 1}:fixture-password`);
+    return api.importProxies(lines.join("\n"), prefix);
+  },
   createProfiles: async (count: number, namePattern: string, template: unknown, _origin?: Profile["origin"], more: { start?: number; proxyIds?: string[] } = {}) => {
     const payload = template as Partial<Profile> & { proxy?: { id?: string } | null };
     const created: string[] = [];

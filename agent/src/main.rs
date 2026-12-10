@@ -66,8 +66,7 @@ use relay::{Credentials, Relay, Upstream};
 ///
 /// There is no default port on purpose. A local HTTP port is a way into every
 /// logged-in profile on the machine, and it should exist because somebody asked
-/// for it, not because they installed something. [`http::DEFAULT_PORT`] is the
-/// number to use when you do — see examples/.
+/// for it, not because they installed something. The examples choose `35000`.
 fn api_port() -> Option<u16> {
     std::env::var("FURY_API_PORT")
         .ok()

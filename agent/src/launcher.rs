@@ -99,6 +99,7 @@ pub struct LaunchSpec<'a> {
     pub ui_locale: &'a str,
 
     /// The profile's Dock title and number on macOS (dock.rs).
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub dock_name: Option<crate::dock::Identity<'a>>,
 }
 

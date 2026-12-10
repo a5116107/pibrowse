@@ -357,10 +357,6 @@ pub struct Shell {
 /// it is absent -- an older caller, or an action that is not about one
 /// particular profile -- the mode decides, which is exactly the previous
 /// behaviour.
-fn team_origin() -> &'static str {
-    "team"
-}
-
 fn local_for(state: &AppState, origin: Option<&str>) -> bool {
     match origin {
         Some("local") => true,
@@ -1197,7 +1193,6 @@ pub struct UiProject {
     /// Added for the same reason UiProfile has one: with both worlds in one
     /// sidebar, the shell's mode no longer says which side a row belongs to,
     /// and every action on it has to follow the row.
-    #[serde(default = "team_origin")]
     pub origin: &'static str,
     pub id: String,
     pub name: String,
@@ -1571,14 +1566,6 @@ fn perm_name(p: &fury_shared::rbac::Perm) -> String {
         .ok()
         .and_then(|v| v.as_str().map(str::to_string))
         .unwrap_or_default()
-}
-
-#[derive(Serialize)]
-pub struct LockHeld {
-    pub expires_at: String,
-    pub restrictions: serde_json::Value,
-    /// False while nothing renews the lock. The heartbeat belongs to the agent.
-    pub renewed: bool,
 }
 
 /// What the server grants, in full. Only part of it crosses to the webview.
@@ -3425,6 +3412,40 @@ pub async fn import_proxies(
         }
     }
     Ok(serde_json::json!({ "saved": saved, "rejected": rejected }))
+}
+
+/// Fetch a plain-text proxy batch from one of the supported provider APIs and
+/// send it through the same importer used by pasted lists.
+#[tauri::command]
+pub async fn extract_proxy_provider(
+    state: State<'_, AppState>,
+    provider: String,
+    region: String,
+    count: u16,
+    name_prefix: String,
+    origin: Option<String>,
+) -> R<serde_json::Value> {
+    if name_prefix.chars().count() > 128 || name_prefix.chars().any(char::is_control) {
+        return Err(ApiErr::coded("pp.providerInput", "Check the import parameters and name prefix."));
+    }
+    let prefix = if name_prefix.trim().is_empty() {
+        crate::proxy_provider::suggested_prefix(&provider, &region)
+            .map_err(|e| ApiErr::coded(e.code(), e.message()))?
+    } else {
+        name_prefix
+    };
+    let text = crate::proxy_provider::fetch(&provider, &region, count)
+        .await
+        .map_err(|e| ApiErr::coded(e.code(), e.message()))?;
+    let mut result = import_proxies(state, text, prefix, origin).await?;
+    if let Some(rejected) = result.get_mut("rejected").and_then(serde_json::Value::as_array_mut) {
+        // Parser failures may quote a malformed field from the provider. Keep
+        // the line number and translated reason code, never its raw response.
+        for row in rejected {
+            row["error"] = serde_json::json!("The provider entry could not be imported.");
+        }
+    }
+    Ok(result)
 }
 
 /// The name pattern, with `{n}` guaranteed to be in it.

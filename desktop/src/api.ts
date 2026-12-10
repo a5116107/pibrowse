@@ -756,6 +756,11 @@ export type UpdateProgress = {
   error: string | null;
 };
 
+export type ProxyImportResult = {
+  saved: { id: string; line: number; host: string; port: number; shape: string }[];
+  rejected: { line: number; error: string; code?: string }[];
+};
+
 async function cmd<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
   try {
     return await invoke<T>(name, args);
@@ -1304,10 +1309,15 @@ export const api = {
     text: string,
     namePrefix: string,
     origin?: Origin,
-  ): Promise<{
-    saved: { id: string; line: number; host: string; port: number; shape: string }[];
-    rejected: { line: number; error: string; code?: string }[];
-  }> => cmd("import_proxies", { text, namePrefix, origin: origin ?? null }),
+  ): Promise<ProxyImportResult> => cmd<ProxyImportResult>("import_proxies", { text, namePrefix, origin: origin ?? null }),
+  extractProxyProvider: (
+    provider: "1024proxy" | "bestgo",
+    region: string,
+    count: number,
+    namePrefix: string,
+    origin?: Origin,
+  ): Promise<ProxyImportResult> =>
+    cmd<ProxyImportResult>("extract_proxy_provider", { provider, region, count, namePrefix, origin: origin ?? null }),
 
   exportCookies: (id: string): Promise<{ cookies: unknown[] }> =>
     cmd("export_cookies", { id }),

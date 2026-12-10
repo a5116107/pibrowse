@@ -37,6 +37,7 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub struct Identity<'a> {
     pub id: &'a str,
     pub name: &'a str,

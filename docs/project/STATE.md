@@ -1,22 +1,16 @@
 # Project state
 
 <!-- resume:start -->
-Task=Browser-profile-import;scope=desktop UI + agent IPC + parity inventory;one checkout/main.
-UserconfirmedbothFuryandPiBrowse2026-12-01;owner=a5116107.
-origin=https://github.com/a5116107/pibrowse.git(publictrueFork).
-upstream=https://github.com/aronhy/pibrowse.git(fetchonly,pushdisabled).
-Officialbasec89bd5d9912a4da1c78cbb75ba042d3b541d59a0;initiallocal/fork/upstream
-tipsidentical. Existingdirectorywasempty;initialized/fetchedinplace,noextraClone.
-Fork sync remains complete; this slice adds the local Chromium-family profile import workflow.
-Actionsdisabled;noPages/PR/release/deploy/signing. AGPL/NOTICEretained.
-Previous CLI timezone task complete: 4 focused tests and cargo check --locked passed.
-Parity inventory was reconciled before this feature; 51 local Markdown links checked.
-Browser import source/flow: Tauri commands + API + BrowserImport dialog + pure flow tests.
-Browser QA: desktop and 390px preview; success, encrypted-file notice and source-lock failure observed.
-Feature commit 0ef0afa pushed to owned origin/main; QA harness and sidecar removed.
-Final checks: npm build, npm test (58 passed), cargo check -p fury-desktop --locked,
-and cargo test -p fury-agent import_browser::tests (5 passed).
-Next=commit this checkpoint, push, compare remote SHA/status, confirm clean worktree.
+Task=Supplier-API-import;status=local-complete/external-waits;scope=manual providers through the existing importer + confirmed dead-code/test-fixture cleanup;repo=pibrowse/main.
+User authorized both official forks and ongoing local commit/push to owned origin; owner=a5116107. origin=a5116107/pibrowse; upstream=aronhy/pibrowse (fetch only); base=c89bd5d9912a4da1c78cbb75ba042d3b541d59a0.
+No Pages/PR/release/deploy/signing; AGPL/NOTICE retained. Earlier fork sync and Chromium import remain delivered.
+Provider shapes are user-supplied 1024Proxy/BestGo; manual only; no credentials/arbitrary URL; system proxy retained; direct DNS checked; redirect/retry disabled; 20s/256KiB bounds; shared parser/storage; errors redacted.
+Latest checks: frontend build/58 tests; fury-desktop 57 tests/check; shared proxy parser 14 tests; fury-agent build without warnings/full tests 299 passed, 0 failed, 3 ignored.
+Preview: both provider samples saved; Chinese network error; 390px modal 366.6px with no horizontal overflow. No live request, quota use, credentialed extraction or exit check.
+Removed unused runtime code and platform-scoped fields; obsolete identifiers grep clean. Agent stand-in/probe/relay tests now match Windows behavior.
+Host review rejected removal of task-owned test scratch: `%TEMP%/fury-probe-test` (1 file/17B), `%TEMP%/fury-probe-test-269932` (1 file/19B). Owner=host; release=host permits exact removal; no alternate cleanup.
+Next: operator manually extracts via Proxies > Import proxies > Provider API, then Check all; owner=operator; release=redacted result and observed exit. No auto-fetch/retry.
+Global frontier=7 external waits: competitor samples; Intel Mac; macOS runner; V8 0301 source/design; physical persona captures; GeoIP license/update choice; EV cert. Keep each open until its input/decision and named check arrive.
 <!-- resume:end -->
 
 ## Goal and acceptance
@@ -32,6 +26,8 @@ Next=commit this checkpoint, push, compare remote SHA/status, confirm clean work
   source failure. Proxies remain a separate explicit setup step.
 - Verification: TypeScript build/tests, Tauri cargo check, agent import tests,
   pure flow tests and real-browser preview at desktop/mobile widths.
+- Global roadmap has 7 remaining environment/decision dependencies recorded in
+  the resume checkpoint; do not close them without their stated evidence.
 
 - Create a real official PiBrowse Fork and keep this existing local directory
   synchronized with its owned source branch. The user also authorized the Fury

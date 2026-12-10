@@ -60,6 +60,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug)]
 pub struct Staged {
     pub from: PathBuf,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub to: PathBuf,
     pub bytes: u64,
 }

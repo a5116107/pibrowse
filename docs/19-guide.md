@@ -118,6 +118,14 @@ user:pass@host:port
 socks5://user:pass@host:port
 ```
 
+For a supported provider, select **Import proxies → Provider API**, choose
+1024Proxy or BestGo, set the requested region and batch size, then press
+**Extract and import**. Extraction starts only when clicked and saves results
+through the same proxy parser. It uses this computer's network settings,
+including a configured system proxy. It does not test the imported routes;
+use **Check all** to verify their exit country. The supplied BestGo endpoint
+uses HTTP and returns proxy login details, so keep that network path trusted.
+
 **Where does this come out?** checks one, **Check all** the whole list: whether it
 answers, and the country and city it exits in. A profile takes its timezone and
 languages from that country.

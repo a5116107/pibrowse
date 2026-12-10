@@ -541,19 +541,37 @@ mod tests {
         std::fs::remove_dir_all(&root).ok();
     }
 
+    #[cfg(not(windows))]
     #[test]
     fn a_binary_that_will_not_run_is_not_an_installed_core() {
-        // The whole reason the version probe exists. This file unpacks
-        // perfectly and is not a browser.
-        let dir = std::env::temp_dir().join("fury-probe-test");
+        // The whole reason the version probe exists on platforms where it can
+        // run --version safely. This file unpacks perfectly and is not a browser.
+        let dir = std::env::temp_dir().join(format!("fury-probe-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let fake = dir.join("not-a-browser");
         std::fs::write(&fake, b"#!/bin/sh\nexit 1\n").unwrap();
         ensure_executable(&fake).unwrap();
 
-        let err = probe_version(&fake).unwrap_err().to_string();
-        assert!(err.contains("does not start"), "{err}");
+        let result = probe_version(&fake).map_err(|e| format!("{e:#}"));
         std::fs::remove_dir_all(&dir).ok();
+        let err = result.expect_err("a script that exits unsuccessfully is not a browser");
+        assert!(err.contains("does not start"), "{err}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_without_pe_version_metadata_is_not_an_installed_core() {
+        let dir = std::env::temp_dir().join(format!("fury-probe-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let fake = dir.join("not-a-browser.exe");
+        std::fs::write(&fake, b"not a PE executable").unwrap();
+
+        let result = probe_version(&fake).map_err(|e| format!("{e:#}"));
+        std::fs::remove_dir_all(&dir).ok();
+        let err = result.expect_err("a file without PE version metadata is not a core");
+        assert!(err.contains("no version resource"), "{err}");
     }
 }
 

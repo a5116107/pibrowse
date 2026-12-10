@@ -612,6 +612,20 @@ mod tests {
     }
 
     #[test]
+    fn dynamic_provider_lines_use_the_existing_four_field_parser() {
+        let p = ok("hk.rrp.bestgo.work:10000:USER-zone-custom-region-US-session-12345678:pw");
+        assert_eq!((p.host.as_str(), p.port), ("hk.rrp.bestgo.work", 10000));
+        assert_eq!(p.username.as_deref(), Some("USER-zone-custom-region-US-session-12345678"));
+        assert_eq!(p.password.as_deref(), Some("pw"));
+        assert_eq!(p.shape, Shape::HostPortUserPass);
+
+        let p = ok("us.1024proxy.io:3000:USER-region-US-sid-abcdef12:pw");
+        assert_eq!((p.host.as_str(), p.port), ("us.1024proxy.io", 3000));
+        assert_eq!(p.username.as_deref(), Some("USER-region-US-sid-abcdef12"));
+        assert_eq!(p.shape, Shape::HostPortUserPass);
+    }
+
+    #[test]
     fn ipv6_needs_its_brackets() {
         let p = ok("[2001:db8::1]:1080");
         assert_eq!(p.host, "2001:db8::1");
