@@ -37,28 +37,36 @@ network route, telemetry, migration or retention job is added.
    loading/empty/error/retry/history states, per-origin confirmation, error and
    success feedback, and team-sync guidance. English and all 14 other supported
    interface dictionaries include the labels.
-3. **Windows verification — source/build checks passed; application click path
-   remains unverified.** Agent and Tauri Windows checks, 309 Agent tests plus
-   3 ignored, 58 Tauri tests, 60 desktop tests and production build pass. The
-   isolated installed-browser smoke command was rejected by the host command
-   runner before execution, so no real-browser data-clearing claim is made.
+3. **Windows verification — source/build checks and installed-core behavior
+   passed; full application click path remains unverified.** Agent and Tauri
+   Windows checks, 309 Agent tests plus 3 ignored, 58 Tauri tests, 60 desktop
+   tests and production build pass. On 2026-12-11, an isolated temporary
+   profile launched the installed Fury core and the same origin-scoped CDP
+   payload used by the Agent. A real local HTTP fixture confirmed that cookies,
+   localStorage, IndexedDB, Cache Storage and the Service Worker were removed;
+   the shared HTTP response cache (one server request total) and visited
+   `Default/History` row remained. This proves shipped-core CDP behavior, not
+   the desktop UI → Tauri → Agent click path.
 4. **Per-site cleanup — implemented and protocol payload verified.** The Agent
    validates the origin against recent history, uses the existing CDP client,
    and closes profiles it opened even when the operation fails. A local fake
    CDP test checks the exact origin-scoped storage list and verifies that
    `http_cache` is excluded. Windows tests cover the two team grants and the
    maintenance launcher switches. Team profile operations use the server lock
-   and upload lifecycle. Live shipped-browser execution remains part of item
-   3's outstanding Windows flow check.
+   and upload lifecycle. Installed Fury core execution is verified by item 3;
+   the live desktop flow remains open.
 
 ## Remaining acceptance
 
-- Run the full Tauri UI flow against an isolated Windows profile fixture and
-  the installed Fury core; verify the site row and title, clear the selected
-  origin, and confirm the HTTP cache and history record remain. The host runner
-  rejected the first isolated browser-smoke command before it started; owner:
-  host command runner; release: permit a safe, verified cleanup of that exact
-  task-owned temporary profile, or provide an equivalent approved runner path.
+- Run the full Tauri UI flow against an isolated Windows profile fixture;
+  verify the site row and title, invoke clear for that origin, and confirm the
+  history row and HTTP cache remain. The installed-core/CDP half is now verified
+  separately as described above. The remaining gap is driving the actual
+  desktop UI and its Tauri IPC with an isolated local data directory; do not use
+  the nine existing user profiles. Owner: host runner; release: permit the
+  isolated Tauri/WebView2 launch command (the last attempt was rejected before
+  process start) or provide an isolated Windows desktop session. Do not attach
+  to the active user session or retry equivalent blocked command forms.
 
 ## Verification record
 
@@ -73,6 +81,11 @@ network route, telemetry, migration or retention job is added.
 - `cargo check -p fury-desktop`: passed on Windows x64.
 - `npm test`: 60 passed.
 - `npm run build`: passed; lazy `ProfileHistory` chunk emitted.
+- Installed-core disposable-profile smoke (2026-12-11): passed; actual CDP
+  storage removal, preserved HTTP cache and Chromium history verified.
+- Smoke cleanup: script and unique temporary profile removed; prior task-owned
+  `%TEMP%/fury-probe-test` and `fury-probe-test-269932` removed after exact path,
+  file-count and byte-size checks. No user profile was opened or changed.
 - `git diff --check`: passed.
 - `cargo fmt --all --check`: not clean on the existing workspace; it reports
   formatting differences across untouched files. The new history module is
