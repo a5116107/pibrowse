@@ -1,0 +1,53 @@
+diff --git a/tools/typescript/validate_tsconfig.py b/tools/typescript/validate_tsconfig.py
+index 16ba0268ff..b2856de153 100644
+--- a/tools/typescript/validate_tsconfig.py
++++ b/tools/typescript/validate_tsconfig.py
+@@ -15,9 +15,9 @@ import pathlib
+
+ from path_utils import isInAshFolder, getTargetPath
+
+-_CWD = os.getcwd().replace('\\', '/')
+-_HERE_DIR = os.path.dirname(__file__)
+-_SRC_DIR = os.path.normpath(os.path.join(_HERE_DIR, '..', '..')).replace(
++_CWD = os.path.realpath(os.getcwd()).replace('\\', '/')
++_HERE_DIR = os.path.dirname(os.path.realpath(__file__))
++_SRC_DIR = os.path.realpath(os.path.join(_HERE_DIR, '..', '..')).replace(
+   '\\', '/'
+ )
+
+@@ -286,6 +286,10 @@ def validateRootDir(root_dir, gen_dir, root_gen_dir, is_ios):
+ def validateDefinitionDeps(
+   definitions_files, target_path, gen_dir, root_gen_dir, definitions
+ ):
++  # Normalize SUBST drive aliases before relpath; Windows can resolve files
++  # through the checkout's long path on a different drive than the build cwd.
++  gen_dir_realpath = os.path.realpath(gen_dir)
++
+   # Root gen dir relative to the current working directory (essentially 'gen')
+   gen_dir_from_build = os.path.normpath(
+     os.path.join(gen_dir, root_gen_dir)
+@@ -312,16 +316,21 @@ def validateDefinitionDeps(
+   missing_inputs = []
+   for f in definitions_files:
+     # File path relative to the current working directory.
+-    f_from_cwd = os.path.relpath(f, _CWD).replace('\\', '/')
++    f_realpath = os.path.realpath(f)
++    f_from_cwd = os.path.relpath(f_realpath, _CWD).replace('\\', '/')
+     is_gen_file = f_from_cwd.startswith(gen_dir_from_build)
+-    f_from_gen = os.path.relpath(f, gen_dir).replace('\\', '/')
++    f_from_gen = os.path.relpath(f_realpath, gen_dir_realpath).replace(
++      '\\', '/'
++    )
+     if (
+       not is_gen_file
+       and f_from_gen not in definitions_normalized
+       and not any(f_from_cwd.startswith(exception) for exception in exceptions)
+     ):
+       missing_inputs.append(
+-        os.path.relpath(f_from_cwd, _SRC_DIR).replace('\\', '/')
++        os.path.relpath(os.path.join(_CWD, f_from_cwd), _SRC_DIR).replace(
++          '\\', '/'
++        )
+       )
+
+   if not missing_inputs:

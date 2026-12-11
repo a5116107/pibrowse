@@ -273,7 +273,7 @@ Cross-origin OOPIF проба умеет с 22.09.2026 — см. фазу 0.
       `stackTraceLimit`, custom descriptions, Error preview and page stack reads
       after preview.
 
-      Patch checks pass in dependency order: 47 Chromium patches plus the exact
+      Patch checks pass in dependency order: 48 Chromium patches plus the exact
       DEPS-pinned V8 patch; the refreshed V8 patch also passes standard reverse
       application. The six isolated patch-applicator tests pass. Missing MSVC ATL
       is resolved and build.sh checks it before generating assets/GN. Remaining

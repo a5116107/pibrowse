@@ -232,3 +232,19 @@ a premature TLS close. A read-only ls-remote using Git's OpenSSL backend
 succeeded, and push plus remote-tip SHA verification then succeeded. Commit
 `b6f2f1bb18b9d1089cf5e895e45098d479ac5d38` is on the owned `origin/main`; the
 official upstream remote remains fetch-only.
+
+
+## 2026-12-12 — normalize SUBST paths in Windows TypeScript checks
+
+The checkout is reachable as both H: (its long Unicode path) and S: (the
+existing short build alias). Ninja must run from S: because its Windows process
+chdir rejects H:'s Unicode path, while Python resolves source files under H:.
+`validate_tsconfig.py` previously called `os.path.relpath(H:\..., S:\...)`
+and failed with `ValueError: path is on mount 'H:', start on 'S:'`. Canonicalizing
+working, source, generated-directory and input-file paths with `os.path.realpath`
+keeps them on one physical root without changing the computed relative paths.
+The Windows `ts_library_test.py` suite passes 5/5; an H:/S: root fixture reports
+all canonical roots on H: and computes both relative paths. Patch `0911` applies
+in order; all 48 Chromium patches plus the pinned V8 patch pass the dry run.
+The restarted full browser build has entered Ninja and is re-exercising the
+TypeScript graph; browser build and 0301 runtime acceptance remain open.

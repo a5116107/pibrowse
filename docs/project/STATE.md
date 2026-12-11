@@ -7,7 +7,7 @@ Build=Chromium 157.0.8103.39; V8 pin 440c1c463e2e528c309af5067952e7b11631507f. S
 V8=Exact-pin syntax compile, rebuilt inspector-test, and expanded tests 8/8 pass (2026-12-12). Full dry run: 47 Chromium patches + pinned V8 pass; apply-series tests 6/6. Chromium build session=84999; Ninja PID=67300, started 2026-12-12 03:30:24, command S:/core/src/out/windows-x64.noindex -j2 chrome; last 459/56502. GN generated 36354 targets/5063 files. Next=continue build, run verify-0301.py on completed binary. No Chromium 157 browser acceptance yet. Installed 158 negative gate 3/6; profile removed. Prior fail log: core/src/out/v8-inspector-0301.noindex/regression-failures.txt.
 Apply=dependency-ordered dry run and pinned V8 path; 6/6 isolated tests pass, including index/worktree preservation, real conflict, wrong pin, repeat and scratch cleanup.
 Site-data=code/build/tests and installed-core origin cleanup smoke pass. Desktop UI→Tauri→Agent remains open: isolated GUI launch denied before start; do not retry equivalent forms or use user profiles.
-Other waits=Windows personas: contributors; EV: release owner; MMDB: data/network owner (official download TLS handshake fails through fixed proxy); supplier exit: operator. Mac deferred. Synced=b6f2f1b to origin/main; local/remote SHA verified with OpenSSL. Keep core/src/out cache and core/_bad_scm evidence.
+Other waits=Windows personas: contributors; EV: release owner; MMDB: data/network owner (official download TLS handshake fails through fixed proxy); supplier exit: operator. Mac deferred. Synced=b6f2f1b to origin/main; local/remote SHA verified with OpenSSL. New TS patch/docs pending commit. Keep core/src/out cache and core/_bad_scm evidence.
 <!-- resume:end -->
 
 ## Goal and acceptance

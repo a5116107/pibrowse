@@ -885,3 +885,6 @@
 
 # Current-product logo accessible names reuse the version page product label.
 0910-version-image-accessible-name.patch
+
+# Normalize Windows SUBST paths before TypeScript relative-path validation.
+0911-windows-subst-paths-in-typescript-check.patch
