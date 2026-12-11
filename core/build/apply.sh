@@ -8,6 +8,8 @@
 #   core/build/apply.sh                   apply all
 #   core/build/apply.sh --check           dry run, report which patches would fail
 #   core/build/apply.sh --allow-missing   proceed even if a listed patch is absent
+#   core/build/apply.sh --v8-only          apply/check only the DEPS-pinned V8 patch
+#   core/build/apply.sh --v8-only --check dry run the DEPS-pinned V8 patch
 #
 # On the first failure it stops and tells you exactly which patch to fix.
 # That is the point of a series over a merge branch.
@@ -18,15 +20,75 @@ SRC="$CORE_DIR/src"
 PATCHES="$CORE_DIR/patches"
 CHECK_ONLY=0
 ALLOW_MISSING=0
+V8_ONLY=0
 for arg in "$@"; do
   case "$arg" in
     --check) CHECK_ONLY=1 ;;
     --allow-missing) ALLOW_MISSING=1 ;;
+    --v8-only) V8_ONLY=1 ;;
     *) echo "!! unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
 
 [ -d "$SRC" ] || { echo "!! No source tree. Run fetch.sh first." >&2; exit 1; }
+
+# V8 is a gclient checkout nested inside Chromium, not part of the Chromium
+# working tree. Keep its patch in the normal apply path while checking that it
+# targets the exact revision pinned by this Chromium DEPS file.
+apply_v8_patch() {
+  local v8_src="$SRC/v8"
+  local patch="$PATCHES/v8/0301-no-page-stack-formatter.patch"
+  local pinned_revision v8_revision
+
+  [ -d "$v8_src" ] || {
+    echo "!! No V8 checkout at $v8_src. Run gclient sync first." >&2
+    return 1
+  }
+  [ -f "$patch" ] || {
+    echo "!! Missing V8 patch $patch" >&2
+    return 1
+  }
+
+  pinned_revision=$(sed -nE \
+    "s/^[[:space:]]*'v8_revision':[[:space:]]*'([0-9a-f]{40})'.*/\\1/p" \
+    "$SRC/DEPS")
+  [ -n "$pinned_revision" ] || {
+    echo "!! Could not read the V8 revision from $SRC/DEPS" >&2
+    return 1
+  }
+  [ "$(printf '%s\n' "$pinned_revision" | wc -l | tr -d ' ')" = 1 ] || {
+    echo "!! Expected exactly one V8 revision in $SRC/DEPS" >&2
+    return 1
+  }
+
+  v8_revision=$(git -C "$v8_src" rev-parse HEAD)
+  if [ "$v8_revision" != "$pinned_revision" ]; then
+    echo "!! V8 checkout is $v8_revision, but Chromium DEPS pins $pinned_revision" >&2
+    echo "!! Run gclient sync before applying the V8 patch." >&2
+    return 1
+  fi
+  echo "==> V8 revision matches Chromium DEPS: $v8_revision"
+
+  if git -C "$v8_src" apply --check "$patch" 2>/dev/null; then
+    if [ "$CHECK_ONLY" -eq 1 ]; then
+      echo "   ok $(basename "$patch") (dry run)"
+    else
+      git -C "$v8_src" apply "$patch"
+      echo "   ok $(basename "$patch")"
+    fi
+  elif git -C "$v8_src" apply --reverse --check "$patch" 2>/dev/null; then
+    echo "   ok $(basename "$patch") (already applied)"
+  else
+    echo "   !! $(basename "$patch") does not apply to the pinned V8 checkout" >&2
+    echo "!! Rebase the V8 patch against $pinned_revision before building." >&2
+    return 1
+  fi
+}
+
+if [ "$V8_ONLY" -eq 1 ]; then
+  apply_v8_patch
+  exit $?
+fi
 
 # Read the series file: strip comments, blank lines and the '!' hot-file marker.
 # while-read, not mapfile: macOS ships bash 3.2 and has no mapfile/readarray.
@@ -48,6 +110,16 @@ echo "==> ${#series[@]} patches in series"
 
 failed=()
 missing=()
+CHECK_INDEX_DIR=""
+if [ "$CHECK_ONLY" -eq 1 ]; then
+  # Model a clean application in patch order without touching the checkout or
+  # its real index. Testing each patch against the same tree rejects valid
+  # patches that depend on files created or changed earlier in this series.
+  CHECK_INDEX_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pibrowse-apply-check.XXXXXX")"
+  trap 'rm -rf "$CHECK_INDEX_DIR"' EXIT
+  GIT_INDEX_FILE="$CHECK_INDEX_DIR/index" git -C "$SRC" read-tree HEAD
+fi
+
 for patch in "${series[@]}"; do
   file="$PATCHES/$patch"
   if [ ! -f "$file" ]; then
@@ -56,25 +128,28 @@ for patch in "${series[@]}"; do
     continue
   fi
 
-  if git -C "$SRC" apply --check "$file" 2>/dev/null; then
-    if [ "$CHECK_ONLY" -eq 0 ]; then
-      git -C "$SRC" apply "$file"
-      echo "   ok $patch"
-    else
+  if [ "$CHECK_ONLY" -eq 1 ]; then
+    if GIT_INDEX_FILE="$CHECK_INDEX_DIR/index" \
+      git -C "$SRC" apply --cached --check "$file" 2>/dev/null; then
+      GIT_INDEX_FILE="$CHECK_INDEX_DIR/index" git -C "$SRC" apply --cached "$file"
       echo "   ok $patch (dry run)"
+    else
+      echo "   !! $patch DOES NOT APPLY"
+      failed+=("$patch")
     fi
+  elif git -C "$SRC" apply --check "$file" 2>/dev/null; then
+    git -C "$SRC" apply "$file"
+    echo "   ok $patch"
   else
     echo "   !! $patch DOES NOT APPLY"
     failed+=("$patch")
-    if [ "$CHECK_ONLY" -eq 0 ]; then
-      echo
-      echo "Fix it with:"
-      echo "  cd $SRC"
-      echo "  git apply --3way $file      # leaves conflict markers"
-      echo "  # ...resolve, then:"
-      echo "  $CORE_DIR/build/refresh.sh ${patch%.patch}"
-      exit 1
-    fi
+    echo
+    echo "Fix it with:"
+    echo "  cd $SRC"
+    echo "  git apply --3way $file      # leaves conflict markers"
+    echo "  # ...resolve, then:"
+    echo "  $CORE_DIR/build/refresh.sh ${patch%.patch}"
+    exit 1
   fi
 done
 
@@ -109,3 +184,4 @@ if [ ${#missing[@]} -gt 0 ]; then
 fi
 
 echo "==> Series applied cleanly (${#series[@]} patches, ${#missing[@]} missing)"
+apply_v8_patch

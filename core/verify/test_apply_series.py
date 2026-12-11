@@ -1,0 +1,189 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""Exercise the Chromium patch applicator in isolated temporary checkouts."""
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+CORE = Path(__file__).resolve().parents[1]
+V8_PATCH = CORE / "patches" / "v8" / "0301-no-page-stack-formatter.patch"
+
+
+def git(path, *args):
+    return subprocess.run(
+        ["git", "-C", str(path), *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def bash_executable():
+    if os.name == "nt":
+        candidates = [
+            Path(os.environ.get("ProgramFiles", "C:/Program Files"))
+            / "Git" / "bin" / "bash.exe",
+        ]
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate)
+    return shutil.which("bash")
+
+
+def text_patch(path, before, after):
+    return (
+        f"diff --git a/{path} b/{path}\n"
+        f"--- a/{path}\n"
+        f"+++ b/{path}\n"
+        "@@ -1 +1 @@\n"
+        f"-{before}\n"
+        f"+{after}\n"
+    )
+
+
+class ApplySeriesAcceptance(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bash = bash_executable()
+        if not cls.bash:
+            raise unittest.SkipTest("Bash is required to exercise apply.sh")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="pibrowse-apply-series-")
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.core = self.root / "core"
+        self.core.mkdir()
+        shutil.copytree(CORE / "build", self.core / "build")
+        self.patches = self.core / "patches"
+        (self.patches / "v8").mkdir(parents=True)
+        shutil.copy2(V8_PATCH, self.patches / "v8" / V8_PATCH.name)
+        self.source = self.core / "src"
+        self.source.mkdir()
+        git(self.source, "init", "-q")
+        git(self.source, "config", "core.autocrlf", "false")
+        git(self.source, "config", "user.email", "fixture@example.invalid")
+        git(self.source, "config", "user.name", "Patch fixture")
+        (self.source / ".gitignore").write_bytes(b"/v8/\n")
+        (self.source / "value.txt").write_bytes(b"before\n")
+
+        self.v8 = self.source / "v8"
+        self.v8.mkdir()
+        git(self.v8, "init", "-q")
+        git(self.v8, "config", "core.autocrlf", "false")
+        git(self.v8, "config", "user.email", "fixture@example.invalid")
+        git(self.v8, "config", "user.name", "Patch fixture")
+        (self.v8 / "marker.txt").write_bytes(b"old\n")
+        git(self.v8, "add", "marker.txt")
+        git(self.v8, "commit", "-q", "-m", "fixture V8 pin")
+        revision = git(self.v8, "rev-parse", "HEAD")
+
+        (self.source / "DEPS").write_bytes(
+            (
+                "vars = {\n"
+                f"  'v8_revision': '{revision}',\n"
+                "}\n"
+            ).encode("ascii")
+        )
+        git(self.source, "add", ".gitignore", "value.txt", "DEPS")
+        git(self.source, "commit", "-q", "-m", "fixture Chromium pin")
+
+        self.series = self.patches / "series"
+        self.first = self.patches / "001-first.patch"
+        self.second = self.patches / "002-dependent.patch"
+        self.first.write_bytes(text_patch("value.txt", "before", "middle").encode("ascii"))
+        self.second.write_bytes(text_patch("value.txt", "middle", "after").encode("ascii"))
+        v8_patch = self.patches / "v8" / V8_PATCH.name
+        v8_patch.write_bytes(text_patch("marker.txt", "old", "new").encode("ascii"))
+        self.series.write_bytes(b"001-first.patch\n002-dependent.patch\n")
+        self.scratch = self.root / "scratch"
+        self.scratch.mkdir()
+
+    def run_applicator(self, *args):
+        env = os.environ.copy()
+        env["TMPDIR"] = str(self.scratch)
+        return subprocess.run(
+            [self.bash, str(self.core / "build" / "apply.sh"), *args],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def assert_checkout_unchanged(self):
+        self.assertEqual((self.source / "value.txt").read_text(encoding="utf-8"), "before\n")
+        self.assertEqual(git(self.source, "status", "--porcelain"), "")
+
+    def test_check_applies_dependent_patches_in_order_without_mutation(self):
+        result = self.run_applicator("--check")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("ok 001-first.patch (dry run)", result.stdout)
+        self.assertIn("ok 002-dependent.patch (dry run)", result.stdout)
+        self.assertIn("ok 0301-no-page-stack-formatter.patch (dry run)", result.stdout)
+        self.assert_checkout_unchanged()
+        self.assertEqual(list(self.scratch.iterdir()), [])
+
+    def test_check_reports_a_real_conflict_and_keeps_checkout_unchanged(self):
+        conflict = self.patches / "003-conflict.patch"
+        conflict.write_bytes(text_patch("value.txt", "not-middle", "broken").encode("ascii"))
+        self.series.write_bytes(b"001-first.patch\n002-dependent.patch\n003-conflict.patch\n")
+
+        result = self.run_applicator("--check")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("003-conflict.patch DOES NOT APPLY", result.stdout)
+        self.assert_checkout_unchanged()
+        self.assertEqual(list(self.scratch.iterdir()), [])
+
+    def test_apply_updates_source_and_pinned_v8_checkout(self):
+        result = self.run_applicator()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.source / "value.txt").read_text(encoding="utf-8"), "after\n")
+        self.assertEqual((self.v8 / "marker.txt").read_text(encoding="utf-8"), "new\n")
+
+    def test_check_preserves_existing_staged_and_unstaged_changes(self):
+        (self.source / "value.txt").write_bytes(b"staged local work\n")
+        git(self.source, "add", "value.txt")
+        (self.source / "value.txt").write_bytes(b"unstaged local work\n")
+        index = (self.source / ".git" / "index").read_bytes()
+        status = git(self.source, "status", "--porcelain")
+
+        result = self.run_applicator("--check")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.source / ".git" / "index").read_bytes(), index)
+        self.assertEqual(git(self.source, "status", "--porcelain"), status)
+        self.assertEqual((self.source / "value.txt").read_bytes(), b"unstaged local work\n")
+        self.assertEqual(list(self.scratch.iterdir()), [])
+
+    def test_v8_only_rejects_a_checkout_that_does_not_match_deps(self):
+        (self.v8 / "marker.txt").write_bytes(b"different upstream\n")
+        git(self.v8, "add", "marker.txt")
+        git(self.v8, "commit", "-q", "-m", "wrong V8 revision")
+
+        result = self.run_applicator("--v8-only", "--check")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("but Chromium DEPS pins", result.stderr)
+        self.assert_checkout_unchanged()
+        self.assertEqual((self.v8 / "marker.txt").read_bytes(), b"different upstream\n")
+
+    def test_v8_only_accepts_an_already_applied_patch_without_reapplying(self):
+        first = self.run_applicator("--v8-only")
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+
+        second = self.run_applicator("--v8-only", "--check")
+
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertIn("already applied", second.stdout)
+        self.assertEqual((self.v8 / "marker.txt").read_bytes(), b"new\n")
+        self.assert_checkout_unchanged()
+
+
+if __name__ == "__main__":
+    unittest.main()
