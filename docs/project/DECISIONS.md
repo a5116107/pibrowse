@@ -248,3 +248,13 @@ all canonical roots on H: and computes both relative paths. Patch `0911` applies
 in order; all 48 Chromium patches plus the pinned V8 patch pass the dry run.
 The restarted full browser build has entered Ninja and is re-exercising the
 TypeScript graph; browser build and 0301 runtime acceptance remain open.
+
+
+## 2026-12-12 — Windows TypeScript action passes on the shared checkout
+
+After patch `0911` canonicalized the H:/S: roots, the rebuilt Ninja graph ran
+`//ui/webui/resources/cr_elements:build_ts` successfully at step 1464 of the
+Windows Chromium build. Subsequent WebUI TypeScript actions continue to pass;
+the earlier cross-drive `ValueError` did not recur. This closes that build
+blocker. The complete `chrome` target remains in progress, and browser-level
+0301 acceptance still requires its resulting binary.
