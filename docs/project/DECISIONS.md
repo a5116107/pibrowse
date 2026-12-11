@@ -258,3 +258,17 @@ Windows Chromium build. Subsequent WebUI TypeScript actions continue to pass;
 the earlier cross-drive `ValueError` did not recur. This closes that build
 blocker. The complete `chrome` target remains in progress, and browser-level
 0301 acceptance still requires its resulting binary.
+
+
+## 2026-12-12 — normalize Windows SUBST paths in Dawn generation
+
+The resumed Chromium 157 build reached Dawn's `generate-sources-gn.py` through
+`S:` while Python resolved `DAWN_ROOT` to the physical `H:` path. Its
+`os.path.relpath()` call raised `ValueError` across drive letters. Patch `0912`
+canonicalizes `SCRIPT_DIR` with `os.path.realpath(__file__)`, so the derived
+command and Dawn paths share one physical root. The pinned Dawn check and full
+patch dry run pass, and the resumed Ninja log records
+`//third_party/dawn/src/tint:generate_sources` completing at action 1007 before
+the build continued beyond 5,397 actions. Eight isolated patch-applicator tests
+pass, including correct pin enforcement and apply/recheck behavior. The complete
+Chrome target and the six browser runtime assertions remain open.
