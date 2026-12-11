@@ -6,7 +6,7 @@ Site cleanup code/tests/build + installed-core CDP smoke pass (2026-12-11): orig
 V8 0301: core/verify/verify-0301.py added. Repo Chromium 157.0.8103.39 pins V8 440c1c463e2e528c309af5067952e7b11631507f. Installed Fury Chromium 158.0.8127.89 repros prepareStackTrace in console and Error preview; 1/3 pass, expected failure, not 157 build evidence.
 Waits: V8 patch/build against pin; Windows measured personas from contributors; EV certificate from release owner; trusted DB-IP City MMDB. Supplier live exit check awaits operator; none made. Mac work deferred.
 Authorized: commit/push to user fork origin=a5116107/pibrowse; upstream fetch-only. No PR/release/deploy/signing; preserve AGPL/NOTICE.
-Next=0301 fix still needs the Chromium 157.0.8103.39 Windows source checkout/build toolchain; core/src is absent here, so do not claim the 158 installed-core repro verifies a 157 patch. Desktop UI needs an isolated GUI runner; personas, EV cert and GeoIP file await contributors/owner/host. Do not touch active GUI/profiles.
+Progress=Chromium 157 and V8 pin 440c1c463e2e528c309af5067952e7b11631507f are checked out; gclient sync completed with UTF-8/local toolchain. V8 0301 patch is in core/patches/v8/ and reverse-applies to the exact pin; regression cases are added. GN/build is blocked: host SDK 10.0.26100.0 lacks required 10.0.28000.0/debugging tools; memory is low. Inactive out/win-x64-0301 remains because cleanup was policy-rejected; core/_bad_scm is retained failure evidence. Next=matching SDK/debug host, then exact V8 Inspector test and 157 browser verify. Keep 158 runtime evidence separate. Desktop UI/personas/EV/GeoIP remain external waits; no GUI/profile interaction.
 <!-- resume:end -->
 
 ## Goal and acceptance

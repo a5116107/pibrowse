@@ -57,6 +57,11 @@ task-owned browser process and removes the disposable profile after normal and
 failed CDP checks; cleanup failures fail the script rather than being silently
 ignored.
 
+`error-preview-sideeffects.js` also contains source-level V8 regression cases
+for these two paths. Run the pinned V8 Inspector test before accepting the
+source change; the installed-core CDP check is a separate runtime check and
+does not substitute for building the pinned source.
+
 ## Writing one
 
 State claims, not steps. "position is the configured one" is a claim; "call

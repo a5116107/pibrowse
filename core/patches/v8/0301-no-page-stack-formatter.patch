@@ -1,0 +1,89 @@
+diff --git a/src/inspector/value-mirror.cc b/src/inspector/value-mirror.cc
+index ac78cea1..fb273f7e 100644
+--- a/src/inspector/value-mirror.cc
++++ b/src/inspector/value-mirror.cc
+@@ -313,7 +313,10 @@ String16 descriptionForError(v8::Local<v8::Context> context,
+                              v8::Local<v8::Object> object) {
+   v8::Isolate* isolate = v8::Isolate::GetCurrent();
+   v8::TryCatch tryCatch(isolate);
+-
++  // Inspector previews must never run page-controlled Error.stack formatters.
++  v8::Isolate::DisallowJavascriptExecutionScope noJavaScript(
++      isolate,
++      v8::Isolate::DisallowJavascriptExecutionScope::THROW_ON_FAILURE);
+   String16 name = toProtocolString(isolate, object->GetConstructorName());
+   {
+     v8::Local<v8::Value> nameValue;
+diff --git a/test/inspector/runtime/error-preview-sideeffects-expected.txt b/test/inspector/runtime/error-preview-sideeffects-expected.txt
+index 6e759574..10269daa 100644
+--- a/test/inspector/runtime/error-preview-sideeffects-expected.txt
++++ b/test/inspector/runtime/error-preview-sideeffects-expected.txt
+@@ -24,3 +24,12 @@ Running test: ErrorDescriptionProxy
+     nameCalled : false
+     stackCalled : false
+ }
++
++Running test: ErrorPrepareStackTraceConsole
++0
++
++Running test: ErrorPrepareStackTracePreview
++{
++    hasPreview : true
++    prepareStackTraceCalls : 0
++}
+diff --git a/test/inspector/runtime/error-preview-sideeffects.js b/test/inspector/runtime/error-preview-sideeffects.js
+index 87221a9b..5daa1b12 100644
+--- a/test/inspector/runtime/error-preview-sideeffects.js
++++ b/test/inspector/runtime/error-preview-sideeffects.js
+@@ -142,6 +142,26 @@ function testErrorDescriptionProxy() {
+   return {error, getTrapsCalled: () => ({nameCalled, messageCalled, stackCalled})};
+ }
+ 
++function testPrepareStackTraceConsole() {
++  globalThis.prepareStackTraceCalls = 0;
++  Error.prepareStackTrace = () => {
++    prepareStackTraceCalls++;
++    return 'custom stack';
++  };
++  console.log(new Error('console preview'));
++  return prepareStackTraceCalls;
++}
++
++function testPrepareStackTracePreview() {
++  globalThis.prepareStackTraceCalls = 0;
++  Error.prepareStackTrace = () => {
++    prepareStackTraceCalls++;
++    return 'custom stack';
++  };
++  globalThis.errorForPreview = new Error('runtime preview');
++  return errorForPreview;
++}
++
+ //# sourceURL=test.js
+ `);
+ 
+@@ -175,5 +195,24 @@ InspectorTest.runAsyncTestSuite([
+         {expression: 'getTrapsCalled()', returnByValue: true});
+     InspectorTest.logObject(result.result.result.value);
+     await Protocol.Runtime.disable();
++  },
++  async function ErrorPrepareStackTraceConsole() {
++    await Protocol.Runtime.enable();
++    const result = await Protocol.Runtime.evaluate(
++        {expression: 'testPrepareStackTraceConsole()', returnByValue: true});
++    InspectorTest.logObject(result.result.result.value);
++    await Protocol.Runtime.disable();
++  },
++  async function ErrorPrepareStackTracePreview() {
++    await Protocol.Runtime.enable();
++    const preview = await Protocol.Runtime.evaluate(
++        {expression: 'testPrepareStackTracePreview()', generatePreview: true});
++    const count = await Protocol.Runtime.evaluate(
++        {expression: 'prepareStackTraceCalls', returnByValue: true});
++    InspectorTest.logObject({
++      hasPreview: Boolean(preview.result.result.preview),
++      prepareStackTraceCalls: count.result.result.value,
++    });
++    await Protocol.Runtime.disable();
+   }
+ ]);

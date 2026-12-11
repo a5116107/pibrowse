@@ -663,10 +663,12 @@
 # //v8 remains a separate gclient project with no path to //components/fury;
 # fury::FuryConfig::Get() would not link, and no patch in this series touches v8/.
 #
-# So it needs either a v8 patch with its own config channel, or a decision that
-# an operator driving a profile over CDP accepts a timing tell. Written down
-# rather than half-done: a patch that applies and leaks is the failure mode this
-# file exists to prevent.
+# A V8-only source patch and inspector regression now live in the pinned V8
+# checkout, not this Chromium patch series. Its isolated regression/build and
+# the 157 Windows browser-level gate are still required before integration.
+# This series cannot apply the V8 submodule patch or make a Chromium binary
+# include it. Do not list 0301 here or mark the surface closed until a
+# reproducible source/build integration exists.
 # 0301-runtime-enable-detect.patch
 # Until this patch, LaunchRestrictions::lock_devtools was a hidden button.
 # launcher.rs pushed --fury-lock-devtools on every restricted launch; grep over

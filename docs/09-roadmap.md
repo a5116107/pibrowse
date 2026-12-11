@@ -257,20 +257,26 @@ Cross-origin OOPIF проба умеет с 22.09.2026 — см. фазу 0.
       продолжает срабатывать от настоящей батареи хоста, и страница, которая слушает
       события и видит неподвижный `level`, нашла нечто куда более громкое, чем утечка.
       Это последняя проверка в core/verify/verify-0121.py
-- [ ] Формат stack trace — это `0301`, и он не написан по границе, а не по трудозатратам.
+- [ ] Формат stack trace — это `0301`; source fix подготовлен, Windows build/browser acceptance открыты.
       Три из четырёх кандидатных тэллов вообще не воспроизвелись — ни в нашей сборке, ни в
       настоящем Chrome 150. Единственная настоящая утечка: сериализация Error в консоли
       читает `.stack` и запускает `Error.prepareStackTrace` страницы. Из Blink её не
       закрыть — preview-путь читает свойство через собственный `object->Get` в
-      value-mirror.cc, мимо любого embedder-хука, так что патч там применится, соберётся,
-      слинкуется и всё равно потечёт. Слой, покрывающий обоих читателей, — v8/src/inspector,
+      value-mirror.cc. В точном V8 revision `440c1c463e2e528c309af5067952e7b11631507f`
+      изменён общий `descriptionForError`: JavaScript запрещён во время чтения Error-полей
+      и stack; тестовый файл дополнен отдельными проверками formatter для console и
+      `Runtime.evaluate` Error preview. Результат ещё не собран и не запущен на Windows;
+      это source diff, не подтверждённый runtime fix. Слой, покрывающий обоих читателей, —
+      v8/src/inspector,
       а //v8 отдельный gclient-проект, из которого нет пути в //components/fury. Проверка
       11.12.2026 уточнила версии и воспроизводимость: источник репозитория — Chromium
       157.0.8103.39; официальный DEPS pin — V8
       440c1c463e2e528c309af5067952e7b11631507f (`chromium/8103_38`). На установленном
       Fury Chromium 158.0.8127.89 `core/verify/verify-0301.py` воспроизводит вызов formatter
       независимо в console serialization и Error preview (оба 1 раз). Это runtime-свидетельство
-      158, а не 157 build. Патч 0301, V8 source integration и Windows build остаются открыты.
+      158, а не 157 build. Локальный Windows SDK 10.0.26100.0 уступает требуемому SDK
+      10.0.28000.0; GN/build acceptance не пройден. Патч 0301 integration и Windows runtime
+      acceptance остаются открыты.
 
 **Критерий выхода:** release gate из [07](07-detection-baseline.md) зелёный по пунктам 1-9.
 

@@ -68,6 +68,14 @@ network route, telemetry, migration or retention job is added.
   process start) or provide an isolated Windows desktop session. Do not attach
   to the active user session or retry equivalent blocked command forms.
 
+## Windows follow-on work retained in the roadmap
+
+- V8 0301 is tracked separately from this site-data delivery. The exact
+  Chromium 157/V8 pin is checked out and the source patch plus regression cases
+  are prepared under `core/patches/v8/`; the installed Chromium 158 result is
+  not evidence for the 157 build. A matching Windows SDK/debugging-tools host
+  and the exact Inspector test/build remain required.
+
 ## Verification record
 
 - `cargo test -p fury-agent history::tests -- --nocapture`: 8 passed.
