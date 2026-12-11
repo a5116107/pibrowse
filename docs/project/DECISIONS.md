@@ -217,3 +217,18 @@ Chromium-pinned V8 revision `440c1c463e2e528c309af5067952e7b11631507f`:
 `get-properties-preview`. The run exits 0 with eight tests and zero failures.
 This closes the compatibility failures from the first renderer approach; the
 full Chromium 157 build and six-assertion browser gate remain required.
+
+
+## 2026-12-12 — reuse original build path and OpenSSL Git transport
+
+The build-script invocation through the H: workspace alias stopped in GN while
+writing generated toolchain files. The existing S: alias is the recorded build
+root. Running the same approved target from that root generated 36,354 targets
+from 5,063 files and started the full 56,502-step Chromium build. The path
+association is observed and repeatable; keep using S: for this build cache.
+
+Git push and ls-remote through the configured Schannel backend both failed with
+a premature TLS close. A read-only ls-remote using Git's OpenSSL backend
+succeeded, and push plus remote-tip SHA verification then succeeded. Commit
+`b6f2f1bb18b9d1089cf5e895e45098d479ac5d38` is on the owned `origin/main`; the
+official upstream remote remains fetch-only.
