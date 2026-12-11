@@ -70,11 +70,14 @@ network route, telemetry, migration or retention job is added.
 
 ## Windows follow-on work retained in the roadmap
 
-- V8 0301 is tracked separately from this site-data delivery. The exact
-  Chromium 157/V8 pin is checked out and the source patch plus regression cases
-  are prepared under `core/patches/v8/`; the installed Chromium 158 result is
-  not evidence for the 157 build. A matching Windows SDK/debugging-tools host
-  and the exact Inspector test/build remain required.
+- V8 0301 is tracked separately from this site-data delivery. Chromium
+  `157.0.8103.39` pins V8 `440c1c463e2e528c309af5067952e7b11631507f`.
+  The first renderer passed one narrow test but failed 5/8 compatibility checks.
+  The replacement uses native captured frames; its syntax check, rebuilt exact-pin
+  `inspector-test`, and all eight focused Inspector tests pass on Windows.
+  The enhanced `core/verify/verify-0301.py` checks six browser assertions,
+  including page reads after both preview paths. Installed Chromium 158 fails
+  3/6 as expected. The full Chromium 157 browser binary and its gate remain open.
 
 ## Verification record
 

@@ -51,16 +51,23 @@ on installing something is a verification that gets skipped.
 `verify-0301.py <core binary>` checks that V8 Inspector does not execute a
 page's `Error.prepareStackTrace` while serializing `console.log(new Error())`
 or previewing an Error returned by `Runtime.evaluate`. Both are separate claims;
-the check fails when either path invokes page code. Run it against the exact
+the check fails when either path invokes page code. It also requires captured
+stack frames in the description and confirms that subsequent explicit page
+access still calls the formatter once; Inspector must not populate the page's
+stack cache. Run it against the exact
 new core being accepted, not a different installed browser. It closes its
 task-owned browser process and removes the disposable profile after normal and
 failed CDP checks; cleanup failures fail the script rather than being silently
 ignored.
 
-`error-preview-sideeffects.js` also contains source-level V8 regression cases
-for these two paths. Run the pinned V8 Inspector test before accepting the
-source change; the installed-core CDP check is a separate runtime check and
-does not substitute for building the pinned source.
+`error-preview-sideeffects.js` also contains V8 regression cases for these
+paths and subsequent page access. The adjacent `error-stack`, `error-stack-async`,
+`error-stack-trace-limit`, `custom-error-stack`,
+`error-stack-explicit-resource-management`, `preview-sideeffects` and
+`get-properties-preview` tests protect stack formatting and preview compatibility.
+The eight focused tests passed on Windows against the pinned V8 revision; the
+installed-core CDP check is a separate runtime check and does not substitute for
+the complete pinned Chromium build.
 
 ## Writing one
 

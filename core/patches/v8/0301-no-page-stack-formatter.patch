@@ -1,51 +1,218 @@
+diff --git a/src/debug/debug-interface.cc b/src/debug/debug-interface.cc
+index 60ad0de1..9825a949 100644
+--- a/src/debug/debug-interface.cc
++++ b/src/debug/debug-interface.cc
+@@ -21,8 +21,11 @@
+ #include "src/debug/debug-property-iterator.h"
+ #include "src/debug/debug-stack-trace-iterator.h"
+ #include "src/debug/debug.h"
++#include "src/execution/messages.h"
+ #include "src/execution/vm-state-inl.h"
+ #include "src/heap/heap.h"
++#include "src/objects/call-site-info-inl.h"
++#include "src/objects/debug-objects-inl.h"
+ #include "src/objects/js-generator-inl.h"
+ #include "src/objects/script-inl.h"
+ #include "src/objects/shared-function-info-inl.h"
+@@ -118,6 +121,57 @@ Local<String> GetBigIntStringValue(Isolate* isolate, Local<BigInt> bigint) {
+   return Utils::ToLocal(string_value);
+ }
+
++MaybeLocal<Value> GetErrorStackForInspector(Isolate* isolate,
++                                          Local<Object> error) {
++  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(isolate);
++  EnterV8NoScriptNoExceptionScope api_scope(i_isolate);
++  auto receiver = Utils::OpenDirectHandle(*error);
++  i::ErrorUtils::StackPropertyLookupResult lookup =
++      i::ErrorUtils::GetErrorStackProperty(i_isolate, receiver);
++  i::Handle<i::Object> cached = lookup.error_stack;
++  if (i::IsErrorStackData(*cached)) {
++    auto data = i::Cast<i::ErrorStackData>(cached);
++    if (data->HasFormattedStack()) {
++      cached = i::handle(data->formatted_stack(), i_isolate);
++    }
++  }
++  if (!i::IsFixedArray(*cached) && !i::IsErrorStackData(*cached)) {
++    return Utils::ToLocal(i::Cast<i::JSAny>(cached));
++  }
++
++  // Data-only lookup avoids page getters even for custom Error subclasses.
++  i::DirectHandle<i::Object> name = i::JSReceiver::GetDataProperty(
++      i_isolate, receiver, i_isolate->factory()->name_string());
++  if (!i::IsString(*name)) name = i_isolate->factory()->Error_string();
++  i::DirectHandle<i::Object> message = i::JSReceiver::GetDataProperty(
++      i_isolate, receiver, i_isolate->factory()->error_message_symbol());
++  if (!i::IsString(*message)) {
++    message = i_isolate->factory()->empty_string();
++  }
++
++  i::IncrementalStringBuilder builder(i_isolate);
++  builder.AppendString(i::Cast<i::String>(name));
++  if (i::Cast<i::String>(message)->length() > 0) {
++    if (i::Cast<i::String>(name)->length() > 0) {
++      builder.AppendCStringLiteral(": ");
++    }
++    builder.AppendString(i::Cast<i::String>(message));
++  }
++  // These are the simple frames captured for error.stack, including async
++  // continuations and the original stackTraceLimit, not Inspector's larger
++  // detailed stack. Do not write a formatted stack back into the Error.
++  auto frames = i_isolate->GetSimpleStackTrace(receiver);
++  for (uint32_t index = 0; index < frames->ulength().value(); ++index) {
++    builder.AppendCStringLiteral("\n    at ");
++    i::DirectHandle<i::CallSiteInfo> frame(
++        i::Cast<i::CallSiteInfo>(frames->get(index)), i_isolate);
++    i::SerializeCallSiteInfo(i_isolate, frame, &builder);
++  }
++  i::DirectHandle<i::String> formatted;
++  if (!builder.Finish().ToHandle(&formatted)) return {};
++  return Utils::ToLocal(formatted);
++}
++
+ Local<String> GetBigIntDescription(Isolate* isolate, Local<BigInt> bigint) {
+   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(isolate);
+   EnterV8NoScriptNoExceptionScope api_scope(i_isolate);
+diff --git a/src/debug/debug-interface.h b/src/debug/debug-interface.h
+index 9e4522f2..6df8cee2 100644
+--- a/src/debug/debug-interface.h
++++ b/src/debug/debug-interface.h
+@@ -63,6 +63,11 @@ Local<String> GetDateDescription(Local<Date> date);
+ // Returns a debug string representation of the function.
+ Local<String> GetFunctionDescription(Local<Function> function);
+
++// Formats the captured Error stack without invoking accessors, running
++// Error.prepareStackTrace, or caching a value observable by the page.
++MaybeLocal<Value> GetErrorStackForInspector(Isolate* isolate,
++                                          Local<Object> error);
++
+ // Schedule a debugger break to happen when function is called inside given
+ // isolate.
+ V8_EXPORT_PRIVATE void SetBreakOnNextFunctionCall(Isolate* isolate);
 diff --git a/src/inspector/value-mirror.cc b/src/inspector/value-mirror.cc
-index ac78cea1..fb273f7e 100644
+index ac78cea1..d8f84011 100644
 --- a/src/inspector/value-mirror.cc
 +++ b/src/inspector/value-mirror.cc
-@@ -313,7 +313,10 @@ String16 descriptionForError(v8::Local<v8::Context> context,
+@@ -280,7 +280,13 @@ v8::MaybeLocal<v8::Value> getErrorProperty(v8::Local<v8::Context> context,
+     tryCatch.Reset();
+     return object->Get(context, name);
+   }
+-  if (!descriptor->IsObject()) return object->Get(context, name);
++  if (!descriptor->IsObject()) {
++    if (object->IsNativeError() &&
++        name->StringEquals(toV8String(isolate, "stack"))) {
++      return v8::MaybeLocal<v8::Value>();
++    }
++    return object->Get(context, name);
++  }
+
+   v8::Local<v8::Object> descriptorObject = descriptor.As<v8::Object>();
+   v8::Local<v8::Value> getDescriptor;
+@@ -295,9 +301,14 @@ v8::MaybeLocal<v8::Value> getErrorProperty(v8::Local<v8::Context> context,
+     return object->Get(context, name);
+   }
+
+-  if (getDescriptor->IsFunction() &&
+-      !isBuiltinGetter(getDescriptor.As<v8::Function>())) {
+-    return v8::MaybeLocal<v8::Value>();
++  if (getDescriptor->IsFunction()) {
++    if (!isBuiltinGetter(getDescriptor.As<v8::Function>())) {
++      return v8::MaybeLocal<v8::Value>();
++    }
++    if (object->IsNativeError() &&
++        name->StringEquals(toV8String(isolate, "stack"))) {
++      return v8::debug::GetErrorStackForInspector(isolate, object);
++    }
+   }
+
+   return object->Get(context, name);
+@@ -307,8 +318,8 @@ v8::MaybeLocal<v8::Value> getErrorProperty(v8::Local<v8::Context> context,
+ //   * The first line is "<name || constructor name>: <message property>". We
+ //     use the constructor name if the "name" property is "Error". Most custom
+ //     Error subclasses don't overwrite the "name" property.
+-//   * The rest is the content of the "stack" property but only with the actual
+-//     stack trace part.
++//   * The rest is the captured stack trace. Do not read an accessor that can
++//     invoke the page's Error.prepareStackTrace callback.
+ String16 descriptionForError(v8::Local<v8::Context> context,
                               v8::Local<v8::Object> object) {
    v8::Isolate* isolate = v8::Isolate::GetCurrent();
-   v8::TryCatch tryCatch(isolate);
--
-+  // Inspector previews must never run page-controlled Error.stack formatters.
-+  v8::Isolate::DisallowJavascriptExecutionScope noJavaScript(
-+      isolate,
-+      v8::Isolate::DisallowJavascriptExecutionScope::THROW_ON_FAILURE);
-   String16 name = toProtocolString(isolate, object->GetConstructorName());
-   {
-     v8::Local<v8::Value> nameValue;
+@@ -1642,7 +1653,13 @@ bool ValueMirror::getProperties(v8::Local<v8::Context> context,
+                                                           v8Name)) {
+             v8::TryCatch tryCatchFunction(isolate);
+             v8::Local<v8::Value> value;
+-            if (object->Get(context, v8Name).ToLocal(&value)) {
++            v8::MaybeLocal<v8::Value> maybeValue;
++            if (object->IsNativeError() && name == "stack") {
++              maybeValue = v8::debug::GetErrorStackForInspector(isolate, object);
++            } else {
++              maybeValue = object->Get(context, v8Name);
++            }
++            if (maybeValue.ToLocal(&value)) {
+               if (value->IsPromise() &&
+                   value.As<v8::Promise>()->State() == v8::Promise::kRejected) {
+                 value.As<v8::Promise>()->MarkAsHandled();
 diff --git a/test/inspector/runtime/error-preview-sideeffects-expected.txt b/test/inspector/runtime/error-preview-sideeffects-expected.txt
-index 6e759574..10269daa 100644
+index 6e759574..4c214197 100644
 --- a/test/inspector/runtime/error-preview-sideeffects-expected.txt
 +++ b/test/inspector/runtime/error-preview-sideeffects-expected.txt
-@@ -24,3 +24,12 @@ Running test: ErrorDescriptionProxy
+@@ -24,3 +24,27 @@ Running test: ErrorDescriptionProxy
      nameCalled : false
      stackCalled : false
  }
 +
++Running test: ErrorPrepareStackTraceNormalAccess
++{
++    prepareStackTraceCalls : 1
++    stackIsCustom : true
++}
++
 +Running test: ErrorPrepareStackTraceConsole
 +0
++{
++    prepareStackTraceCalls : 1
++    stackIsCustom : true
++}
 +
 +Running test: ErrorPrepareStackTracePreview
 +{
 +    hasPreview : true
++    includesCapturedStack : true
 +    prepareStackTraceCalls : 0
 +}
++{
++    prepareStackTraceCalls : 1
++    stackIsCustom : true
++}
 diff --git a/test/inspector/runtime/error-preview-sideeffects.js b/test/inspector/runtime/error-preview-sideeffects.js
-index 87221a9b..5daa1b12 100644
+index 87221a9b..ef0d45a1 100644
 --- a/test/inspector/runtime/error-preview-sideeffects.js
 +++ b/test/inspector/runtime/error-preview-sideeffects.js
-@@ -142,6 +142,26 @@ function testErrorDescriptionProxy() {
+@@ -142,6 +142,41 @@ function testErrorDescriptionProxy() {
    return {error, getTrapsCalled: () => ({nameCalled, messageCalled, stackCalled})};
  }
- 
+
++function testPrepareStackTraceNormalAccess() {
++  globalThis.prepareStackTraceCalls = 0;
++  Error.prepareStackTrace = () => {
++    prepareStackTraceCalls++;
++    return 'custom stack';
++  };
++  const error = new Error('normal stack access');
++  const stack = error.stack;
++  return {
++    stackIsCustom: stack === 'custom stack',
++    prepareStackTraceCalls,
++  };
++}
++
 +function testPrepareStackTraceConsole() {
 +  globalThis.prepareStackTraceCalls = 0;
 +  Error.prepareStackTrace = () => {
 +    prepareStackTraceCalls++;
 +    return 'custom stack';
 +  };
-+  console.log(new Error('console preview'));
++  globalThis.errorForConsole = new Error('console preview');
++  console.log(errorForConsole);
 +  return prepareStackTraceCalls;
 +}
 +
@@ -61,17 +228,32 @@ index 87221a9b..5daa1b12 100644
 +
  //# sourceURL=test.js
  `);
- 
-@@ -175,5 +195,24 @@ InspectorTest.runAsyncTestSuite([
+
+@@ -175,5 +210,49 @@ InspectorTest.runAsyncTestSuite([
          {expression: 'getTrapsCalled()', returnByValue: true});
      InspectorTest.logObject(result.result.result.value);
      await Protocol.Runtime.disable();
++  },
++  async function ErrorPrepareStackTraceNormalAccess() {
++    const result = await Protocol.Runtime.evaluate({
++      expression: 'testPrepareStackTraceNormalAccess()',
++      returnByValue: true,
++    });
++    InspectorTest.logObject(result.result.result.value);
 +  },
 +  async function ErrorPrepareStackTraceConsole() {
 +    await Protocol.Runtime.enable();
 +    const result = await Protocol.Runtime.evaluate(
 +        {expression: 'testPrepareStackTraceConsole()', returnByValue: true});
 +    InspectorTest.logObject(result.result.result.value);
++    const explicit = await Protocol.Runtime.evaluate({
++      expression: `({
++        stackIsCustom: errorForConsole.stack === 'custom stack',
++        prepareStackTraceCalls,
++      })`,
++      returnByValue: true,
++    });
++    InspectorTest.logObject(explicit.result.result.value);
 +    await Protocol.Runtime.disable();
 +  },
 +  async function ErrorPrepareStackTracePreview() {
@@ -80,10 +262,20 @@ index 87221a9b..5daa1b12 100644
 +        {expression: 'testPrepareStackTracePreview()', generatePreview: true});
 +    const count = await Protocol.Runtime.evaluate(
 +        {expression: 'prepareStackTraceCalls', returnByValue: true});
++    const description = preview.result.result.description || '';
 +    InspectorTest.logObject({
 +      hasPreview: Boolean(preview.result.result.preview),
++      includesCapturedStack: description.includes('testPrepareStackTracePreview'),
 +      prepareStackTraceCalls: count.result.result.value,
 +    });
++    const explicit = await Protocol.Runtime.evaluate({
++      expression: `({
++        stackIsCustom: errorForPreview.stack === 'custom stack',
++        prepareStackTraceCalls,
++      })`,
++      returnByValue: true,
++    });
++    InspectorTest.logObject(explicit.result.result.value);
 +    await Protocol.Runtime.disable();
    }
  ]);

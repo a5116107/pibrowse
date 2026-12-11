@@ -5,8 +5,9 @@
 """Does V8 Inspector avoid running a page's Error.prepareStackTrace?
 
 Both console serialization and Runtime.evaluate object preview must leave the
-page formatter untouched. This is a regression gate: it fails against a core
-that still reads Error.stack through V8's built-in getter.
+page formatter untouched, preserve captured frames, and leave explicit page
+stack access unchanged. This is a regression gate: it fails against a core
+that still reads Error.stack through V8's built-in getter or caches a preview.
 
 Usage: core/verify/verify-0301.py <core binary>
 See core/verify/README.md.
@@ -158,7 +159,8 @@ def main():
         console = evaluate(
             socket,
             console_session,
-            "console.log(new Error('0301-console')); prepareCalls",
+            "globalThis.consoleError=new Error('0301-console'); "
+            "console.log(consoleError); prepareCalls",
             returnByValue=True,
         )
         console_calls = console.get("result", {}).get("value")
@@ -166,6 +168,17 @@ def main():
             console_calls == 0,
             "Runtime.enable console serialization does not invoke Error.prepareStackTrace "
             f"(calls={console_calls!r})",
+        )
+        explicit = evaluate(
+            socket,
+            console_session,
+            "({stackIsCustom:consoleError.stack==='custom',calls:prepareCalls})",
+            returnByValue=True,
+        ).get("result", {}).get("value")
+        check(
+            explicit == {"stackIsCustom": True, "calls": 1},
+            "explicit page stack access after console serialization still invokes "
+            f"the formatter exactly once ({explicit!r})",
         )
 
         preview_session = attach_page(socket, "preview")
@@ -189,10 +202,26 @@ def main():
         ).get("result", {}).get("value")
         has_preview = bool(preview.get("result", {}).get("preview"))
         check(has_preview, "Runtime.evaluate still returns an Error object preview")
+        description = preview.get("result", {}).get("description", "")
+        check(
+            "\n    at " in description,
+            "Runtime.evaluate Error description preserves captured stack frames",
+        )
         check(
             count == 0,
             "Runtime.evaluate Error preview does not invoke Error.prepareStackTrace "
             f"(calls={count!r})",
+        )
+        explicit = evaluate(
+            socket,
+            preview_session,
+            "({stackIsCustom:loggedError.stack==='custom',calls:prepareCalls})",
+            returnByValue=True,
+        ).get("result", {}).get("value")
+        check(
+            explicit == {"stackIsCustom": True, "calls": 1},
+            "explicit page stack access after object preview still invokes "
+            f"the formatter exactly once ({explicit!r})",
         )
     finally:
         stop(proc, directory, socket)

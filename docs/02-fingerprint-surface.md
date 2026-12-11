@@ -507,28 +507,26 @@ iframe (`same-origin`, `about:blank`, `srcdoc`), `crossContext.disagreementCount
   0.9 мс без инспектора и 11.7 мс с подключённым (настоящий Chrome: 0.6 → 10.2). Одинаково
   в обоих браузерах, то есть детектится «CDP подключён» — ровно то, что скрывают, когда
   оператор ведёт профиль.
-- Единственная предметная утечка: сериализация `Error` в консоли читает `.stack`, запуская
-  `Error.prepareStackTrace` страницы. Preview тоже читает `.stack` в `value-mirror.cc`.
-  В закреплённой рабочей копии V8 157 добавлен запрет исполнения JavaScript вокруг
-  `descriptionForError`, общий для обоих путей; в `error-preview-sideeffects.js` добавлены
-  проверки счётчика formatter для console serialization и Error preview. Это пока
-  исходный diff V8, а не подтверждённая сборка: Chromium Windows build graph не сгенерирован
-  (локальный SDK 10.0.26100.0 ниже ожидаемого toolchain 10.0.28000.0). Патч 0301 и Windows
-  browser-level gate поэтому остаются открытыми; тесты против зафиксированного V8 ещё нужно
-  собрать и запустить.
+- Inspector can invoke `Error.prepareStackTrace` through both Error description
+  and the generic built-in `Error.stack` preview. The revised `0301` patch uses
+  one V8 debug helper at both readers. It serializes V8's simple captured frames
+  without calling the page formatter or populating the Error stack cache;
+  explicit page `.stack` access retains its normal formatter. Custom stack
+  accessors keep their existing guard. Native serialization replaces the older
+  handwritten detailed-frame renderer and blanket accessor suppression.
 
-  Версии не смешиваем: `core/CHROMIUM_VERSION` закреплён на Chromium
-  `157.0.8103.39`, официальный `DEPS` этого тега закрепляет V8
-  `440c1c463e2e528c309af5067952e7b11631507f` (`chromium/8103_38`). Исходник
-  `src/inspector/value-mirror.cc` в этом revision читает собственный `.stack`
-  через `getErrorProperty`; `src/execution/messages.h` отдельно предупреждает,
-  что форматирование stack может вызвать произвольный JavaScript через
-  `Error.prepareStackTrace`. Новый `core/verify/verify-0301.py` проверяет обе
-  поверхности отдельно. На установленном Fury Chromium `158.0.8127.89`
-  (проверено 11.12.2026) обе проверки воспроизвели утечку: console serialization
-  вызвала formatter 1 раз, а `Runtime.evaluate` Error preview — ещё 1 раз.
-  Это реальная 158 runtime-репродукция, не доказательство сборки 157. Исправление в
-  закреплённом V8 `440c1c…` подготовлено, но сборочная проверка остаётся незавершённой.
+  Version identity: `core/CHROMIUM_VERSION` is Chromium `157.0.8103.39`, whose
+  `DEPS` pins V8 `440c1c463e2e528c309af5067952e7b11631507f`. The initial Windows
+  regression missed compatibility cases; after revising the helper, the rebuilt
+  exact-pin `inspector-test` and all eight focused tests pass on 12.12.2026,
+  including async frames, `stackTraceLimit`, custom errors and preview reads.
+
+  `core/verify/verify-0301.py` separately requires callback-free console/preview,
+  captured description frames and correct explicit page reads after both paths.
+  The installed Fury Chromium `158.0.8127.89` fails this enhanced gate as expected
+  (3/6 on 11.12.2026); each Inspector path invokes the formatter once. That
+  reproduction does not accept the pinned Chromium 157 build. Its complete
+  browser binary and browser gate remain pending.
 
 Когда пользователь **сознательно** подключается через Local API — CDP включён, и это
 нормально: он сам решает, куда так ходить. Но по умолчанию профиль должен быть чист.

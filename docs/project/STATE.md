@@ -1,12 +1,13 @@
 # Project state
 
 <!-- resume:start -->
-Task=Windows site history cleanup + roadmap;repo=pibrowse/main. Plan=docs/superpowers/plans/2026-12-10-profile-history-and-site-data.md.
-Site cleanup code/tests/build + installed-core CDP smoke pass (2026-12-11): origin storage cleared; HTTP cache/history retained. Desktop UI→Tauri→Agent open; active desktop has 9 profiles. Do not use them; UI flow needs isolated Windows GUI (FURY_HOME does not isolate WebView2).
-V8 0301: core/verify/verify-0301.py added. Repo Chromium 157.0.8103.39 pins V8 440c1c463e2e528c309af5067952e7b11631507f. Installed Fury Chromium 158.0.8127.89 repros prepareStackTrace in console and Error preview; 1/3 pass, expected failure, not 157 build evidence.
-Waits: V8 patch/build against pin; Windows measured personas from contributors; EV certificate from release owner; trusted DB-IP City MMDB. Supplier live exit check awaits operator; none made. Mac work deferred.
-Authorized: commit/push to user fork origin=a5116107/pibrowse; upstream fetch-only. No PR/release/deploy/signing; preserve AGPL/NOTICE.
-Progress=Chromium 157 and V8 pin 440c1c463e2e528c309af5067952e7b11631507f are checked out; gclient sync completed with UTF-8/local toolchain. V8 0301 patch is in core/patches/v8/ and reverse-applies to the exact pin; regression cases are added. GN/build is blocked: host SDK 10.0.26100.0 lacks required 10.0.28000.0/debugging tools; memory is low. Inactive out/win-x64-0301 remains because cleanup was policy-rejected; core/_bad_scm is retained failure evidence. Next=matching SDK/debug host, then exact V8 Inspector test and 157 browser verify. Keep 158 runtime evidence separate. Desktop UI/personas/EV/GeoIP remain external waits; no GUI/profile interaction.
+Task=Windows-only global acceptance; repo=pibrowse/main. Plan=docs/superpowers/plans/2026-12-10-profile-history-and-site-data.md; V8=docs/09-roadmap.md#0301.
+Authorized=commit/push verified source to owned origin a5116107/pibrowse; upstream fetch-only. No PR/release/deploy/signing. Preserve AGPL/NOTICE and all nine existing user profiles.
+Build=Chromium 157.0.8103.39; V8 pin 440c1c463e2e528c309af5067952e7b11631507f. SDK 10.0.28000.2957 installed. ATL blocker fixed 2026-12-11: installer exit 0, VC.ATLMFC found, atldef.h and x64 atls.lib present. Reuse S:/core/src/out/windows-x64.noindex.
+V8=Exact-pin syntax compile and rebuilt inspector-test passed; expanded Windows tests 8/8 on 2026-12-12. Full patch check: 47 Chromium + pinned V8 pass; apply-series unit tests 6/6 pass. Next=commit/push verified patch and docs; build full chrome using existing out, J=2; run verify-0301.py on the resulting binary. No Chromium 157 browser acceptance yet. Enhanced gate against installed 158 failed as expected (3/6), disposable profile removed. Prior fail log: core/src/out/v8-inspector-0301.noindex/regression-failures.txt.
+Apply=dependency-ordered dry run and pinned V8 path; 6/6 isolated tests pass, including index/worktree preservation, real conflict, wrong pin, repeat and scratch cleanup.
+Site-data=code/build/tests and installed-core origin cleanup smoke pass. Desktop UI→Tauri→Agent remains open: isolated GUI launch denied before start; do not retry equivalent forms or use user profiles.
+Other waits=Windows personas: contributors; EV: release owner; MMDB: data/network owner (official download TLS handshake fails through fixed proxy); supplier exit: operator. Mac deferred. Synced=06ebbe0 to owned origin; keep core/src/out cache and core/_bad_scm evidence.
 <!-- resume:end -->
 
 ## Goal and acceptance
@@ -36,8 +37,11 @@ Progress=Chromium 157 and V8 pin 440c1c463e2e528c309af5067952e7b11631507f are ch
   checker-supplied IANA timezone are documented. No database is
   bundled or auto-downloaded. `cargo test -p fury-agent geoip::tests -- --nocapture`
   passes 2/2 path/error tests. Live DB-IP Windows loading remains unverified:
-  the only local Country.mmdb is from v2rayN, and the direct probe was blocked
-  by host policy before execution.
+  the only local Country.mmdb is from v2rayN, and that probe was blocked by host
+  policy. An official DB-IP download and page probe on 11.12.2026 both failed
+  during TLS handshake through the existing fixed proxy (Python SSL EOF and
+  curl exit 35). No database or verified publisher digest was obtained. Supply
+  a trusted City Lite file or restore access to the official download host.
 - Docs cleanup (10.12.2026): removed a duplicated Local API note from
   `docs/02-fingerprint-surface.md`; exact-text search now returns one match,
   `git diff --check` passes, and commit `ac6101e` is confirmed on `origin/main`.
@@ -46,7 +50,9 @@ Progress=Chromium 157 and V8 pin 440c1c463e2e528c309af5067952e7b11631507f are ch
   fingerprint-chromium 150 ZIP/extraction are reusable under `%LOCALAPPDATA%\PiBrowse\ResearchBrowsers`.
 - Current runtime and platform acceptance is Windows x64 only. Existing macOS
   code and results are preserved; Intel Mac and macOS runner work is deferred,
-  not complete. The roadmap checkpoint lists four current Windows/general waits.
+  not complete. The live Windows waits are listed in the resume checkpoint;
+  the roadmap retains its three Windows/general unchecked items and two deferred
+  macOS items without relabeling them as done.
 
 - Create a real official PiBrowse Fork and keep this existing local directory
   synchronized with its owned source branch. The user also authorized the Fury

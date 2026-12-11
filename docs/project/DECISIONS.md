@@ -133,3 +133,87 @@ response cache and visit-history entry. Team access requires the server's
 `export_cookies` and `launch` grants; the existing profile lock/upload lifecycle
 keeps the cleaned team bundle synchronized. Maintenance launches do not restore
 tabs, visit configured start pages, apply bookmark sets or load extensions.
+
+## 2026-12-11 — apply Chromium patches in dependency order during dry runs
+
+`core/build/apply.sh --check` originally tested every patch against the same
+unchanged source tree. That reported false conflicts for patches that depend on
+earlier patches in `series`. Dry-run now replays the ordered patches into a
+task-local temporary Git index, preserving the checkout and its real index.
+`core/verify/test_apply_series.py` covers dependent patches, a real conflict,
+source immutability and the pinned V8 apply path. On the Chromium 157 checkout,
+the full series now checks cleanly: 47/47 patches plus the pinned V8 patch.
+
+## 2026-12-11 — V8 Inspector does not evaluate Error.stack during previews
+
+The first 0301 change protected `descriptionForError`, but a Windows run of the
+exact V8 pin showed both console serialization and Runtime Error preview still
+calling `Error.prepareStackTrace`. The second path was Inspector's generic
+object preview, which automatically evaluates built-in getters. Native Error
+`stack` is now treated as effectful in that preview path, and Error descriptions
+read captured stack frames instead of evaluating the page getter. Custom Error
+stack accessors remain unevaluated by the existing guard. A regression confirms
+that Inspector console/preview do not invoke the formatter, normal page access
+still does, and Error preview retains captured stack frames. Windows SDK
+10.0.28000.2957 built `inspector-test`; the pinned regression passes 1/1. A full
+Chromium 157 binary and `core/verify/verify-0301.py` remain unverified.
+## 2026-12-11 — preserve native stack compatibility and validate ATL early
+
+The broader exact-pin Inspector run passed 3/8 and exposed five compatibility
+failures after the initial 1/1 result: the handwritten detailed-stack renderer
+lost async continuations, used Inspector frame limits instead of the page limit,
+and changed Error preview values into accessors. The replacement uses V8's
+simple captured frames and its native call-site serializer through one debug
+helper used by both Inspector readers. It does not invoke Error.prepareStackTrace
+or write a formatted value back into the Error. Existing custom accessors remain
+guarded; page reads after console/preview are now explicit regression checks.
+This supersedes the earlier renderer/blanket-accessor approach. Rebuild and
+expanded runtime tests are required before calling the replacement verified.
+
+The full Windows chrome build also exposed missing ATL headers. The installed
+setup.exe rejected --wait with exit 87; waiting with PowerShell Start-Process
+-Wait allowed the VC.ATLMFC component install to finish with exit 0. vswhere now
+finds the component, and MSVC 14.44.35207 has atldef.h plus x64 atls.lib. build.sh
+checks both in the default selected toolset before icons or GN. A missing-toolset
+fixture and a missing-ATL fixture stop early with exit 1; the latter names the
+required component. This closes the missing-ATL prerequisite, not the full
+Chromium browser acceptance. The six patch-applicator regressions also pass,
+including preservation of staged/unstaged work, wrong-pin rejection, repeat
+handling, dependency order, conflict reporting and scratch cleanup.
+
+## 2026-12-11 — exact-pin compilation and verification inputs
+
+A syntax-only compile using the generated Windows build flags caught V8's
+strongly typed FixedArray length in the new stack helper. Iteration now uses
+uint32_t and ulength().value(), matching this pin's native callers; the same
+syntax command exits 0. The refreshed existing patch passes standard reverse
+application and apply.sh --v8-only --check at the DEPS-pinned revision. Inspector
+and full-browser runtime acceptance remain open while rebuilding.
+
+The enhanced browser gate was executed against the installed, unpatched Fury
+Chromium 158.0.8127.89. It correctly exits 1 (3/6): console and Error preview
+each invoke the formatter once, and the custom result lacks captured frames.
+Subsequent explicit reads still return the custom stack; the disposable browser
+and profile were reclaimed. This is negative gate evidence, not acceptance of
+the new Chromium 157 source. Verified build fixes 2289ffc and 06ebbe0 are now
+on the owned origin/main; actual remote and local SHA equality was checked.
+
+An attempt to obtain the optional official DB-IP City Lite database failed
+before download during TLS handshake through the existing fixed system proxy.
+Python reported SSL EOF; the independent curl page probe exited 35. No trusted
+database or publisher digest was acquired, and partial download scratch was
+removed. Keep real Windows MMDB loading pending on the data/network owner;
+do not replace this with the unrelated v2rayN Country database or change the
+application's manual-file/update policy.
+
+
+## 2026-12-12 — expanded V8 Inspector regressions pass
+
+The rebuilt Windows `inspector-test.exe` passes all eight focused tests at the
+Chromium-pinned V8 revision `440c1c463e2e528c309af5067952e7b11631507f`:
+`error-stack`, `error-stack-trace-limit`, `custom-error-stack`,
+`error-stack-async`, `error-stack-explicit-resource-management`,
+`error-preview-sideeffects`, `preview-sideeffects`, and
+`get-properties-preview`. The run exits 0 with eight tests and zero failures.
+This closes the compatibility failures from the first renderer approach; the
+full Chromium 157 build and six-assertion browser gate remain required.
