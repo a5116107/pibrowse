@@ -12,6 +12,7 @@ import unittest
 
 CORE = Path(__file__).resolve().parents[1]
 V8_PATCH = CORE / "patches" / "v8" / "0301-no-page-stack-formatter.patch"
+DAWN_PATCH = CORE / "patches" / "dawn" / "0912-windows-subst-paths-in-dawn-generator.patch"
 
 
 def git(path, *args):
@@ -60,6 +61,8 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.patches = self.core / "patches"
         (self.patches / "v8").mkdir(parents=True)
         shutil.copy2(V8_PATCH, self.patches / "v8" / V8_PATCH.name)
+        (self.patches / "dawn").mkdir(parents=True)
+        shutil.copy2(DAWN_PATCH, self.patches / "dawn" / DAWN_PATCH.name)
         self.source = self.core / "src"
         self.source.mkdir()
         git(self.source, "init", "-q")
@@ -80,14 +83,38 @@ class ApplySeriesAcceptance(unittest.TestCase):
         git(self.v8, "commit", "-q", "-m", "fixture V8 pin")
         revision = git(self.v8, "rev-parse", "HEAD")
 
+        self.dawn = self.source / "third_party" / "dawn"
+        self.dawn.mkdir(parents=True)
+        git(self.dawn, "init", "-q")
+        git(self.dawn, "config", "core.autocrlf", "false")
+        git(self.dawn, "config", "user.email", "fixture@example.invalid")
+        git(self.dawn, "config", "user.name", "Dawn patch fixture")
+        self.dawn_script = self.dawn / "tools" / "generate-sources-gn.py"
+        self.dawn_script.parent.mkdir(parents=True)
+        self.dawn_source = (
+            "\n" * 28
+            + "import os\n"
+            + "import subprocess\n"
+            + "import sys\n"
+            + "\n"
+            + "SCRIPT_DIR = os.path.dirname(__file__)\n"
+            + "CMD_DIR = os.path.join(SCRIPT_DIR, 'src', 'cmd')\n"
+            + "DAWN_ROOT = os.path.realpath(os.path.join(SCRIPT_DIR, '..'))\n"
+        )
+        self.dawn_script.write_bytes(self.dawn_source.encode("utf-8"))
+        git(self.dawn, "add", "tools/generate-sources-gn.py")
+        git(self.dawn, "commit", "-q", "-m", "fixture Dawn pin")
+        dawn_revision = git(self.dawn, "rev-parse", "HEAD")
+
         (self.source / "DEPS").write_bytes(
             (
                 "vars = {\n"
                 f"  'v8_revision': '{revision}',\n"
+                f"  'dawn_revision': '{dawn_revision}',\n"
                 "}\n"
             ).encode("ascii")
         )
-        git(self.source, "add", ".gitignore", "value.txt", "DEPS")
+        git(self.source, "add", ".gitignore", "value.txt", "DEPS", "third_party/dawn")
         git(self.source, "commit", "-q", "-m", "fixture Chromium pin")
 
         self.series = self.patches / "series"
@@ -116,6 +143,8 @@ class ApplySeriesAcceptance(unittest.TestCase):
     def assert_checkout_unchanged(self):
         self.assertEqual((self.source / "value.txt").read_text(encoding="utf-8"), "before\n")
         self.assertEqual(git(self.source, "status", "--porcelain"), "")
+        self.assertEqual(self.dawn_script.read_bytes(), self.dawn_source.encode("utf-8"))
+        self.assertEqual(git(self.dawn, "status", "--porcelain"), "")
 
     def test_check_applies_dependent_patches_in_order_without_mutation(self):
         result = self.run_applicator("--check")
@@ -124,6 +153,7 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assertIn("ok 001-first.patch (dry run)", result.stdout)
         self.assertIn("ok 002-dependent.patch (dry run)", result.stdout)
         self.assertIn("ok 0301-no-page-stack-formatter.patch (dry run)", result.stdout)
+        self.assertIn("ok 0912-windows-subst-paths-in-dawn-generator.patch (dry run)", result.stdout)
         self.assert_checkout_unchanged()
         self.assertEqual(list(self.scratch.iterdir()), [])
 
@@ -139,12 +169,19 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assert_checkout_unchanged()
         self.assertEqual(list(self.scratch.iterdir()), [])
 
-    def test_apply_updates_source_and_pinned_v8_checkout(self):
+    def test_apply_updates_source_and_pinned_dependency_checkouts(self):
         result = self.run_applicator()
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((self.source / "value.txt").read_text(encoding="utf-8"), "after\n")
         self.assertEqual((self.v8 / "marker.txt").read_text(encoding="utf-8"), "new\n")
+        self.assertEqual(
+            self.dawn_script.read_bytes(),
+            self.dawn_source.replace(
+                "SCRIPT_DIR = os.path.dirname(__file__)\n",
+                "SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))\n",
+            ).encode("utf-8"),
+        )
 
     def test_check_preserves_existing_staged_and_unstaged_changes(self):
         (self.source / "value.txt").write_bytes(b"staged local work\n")
@@ -183,6 +220,33 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assertIn("already applied", second.stdout)
         self.assertEqual((self.v8 / "marker.txt").read_bytes(), b"new\n")
         self.assert_checkout_unchanged()
+
+    def test_dawn_only_rejects_a_checkout_that_does_not_match_deps(self):
+        self.dawn_script.write_bytes(b"different Dawn source\n")
+        git(self.dawn, "add", "tools/generate-sources-gn.py")
+        git(self.dawn, "commit", "-q", "-m", "wrong Dawn revision")
+
+        result = self.run_applicator("--dawn-only", "--check")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("but Chromium DEPS pins", result.stderr)
+        self.assertEqual(self.dawn_script.read_bytes(), b"different Dawn source\n")
+
+    def test_dawn_only_accepts_an_already_applied_patch_without_reapplying(self):
+        first = self.run_applicator("--dawn-only")
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+
+        second = self.run_applicator("--dawn-only", "--check")
+
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertIn("already applied", second.stdout)
+        self.assertEqual(
+            self.dawn_script.read_bytes(),
+            self.dawn_source.replace(
+                "SCRIPT_DIR = os.path.dirname(__file__)\n",
+                "SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))\n",
+            ).encode("utf-8"),
+        )
 
 
 if __name__ == "__main__":

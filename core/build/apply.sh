@@ -10,6 +10,7 @@
 #   core/build/apply.sh --allow-missing   proceed even if a listed patch is absent
 #   core/build/apply.sh --v8-only          apply/check only the DEPS-pinned V8 patch
 #   core/build/apply.sh --v8-only --check dry run the DEPS-pinned V8 patch
+#   core/build/apply.sh --dawn-only       apply/check only the DEPS-pinned Dawn patch
 #
 # On the first failure it stops and tells you exactly which patch to fix.
 # That is the point of a series over a merge branch.
@@ -21,72 +22,97 @@ PATCHES="$CORE_DIR/patches"
 CHECK_ONLY=0
 ALLOW_MISSING=0
 V8_ONLY=0
+DAWN_ONLY=0
 for arg in "$@"; do
   case "$arg" in
     --check) CHECK_ONLY=1 ;;
     --allow-missing) ALLOW_MISSING=1 ;;
     --v8-only) V8_ONLY=1 ;;
+    --dawn-only) DAWN_ONLY=1 ;;
     *) echo "!! unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
 
+[ "$V8_ONLY" -eq 0 ] || [ "$DAWN_ONLY" -eq 0 ] || {
+  echo "!! --v8-only and --dawn-only are separate dependency checks" >&2
+  exit 2
+}
+
 [ -d "$SRC" ] || { echo "!! No source tree. Run fetch.sh first." >&2; exit 1; }
 
-# V8 is a gclient checkout nested inside Chromium, not part of the Chromium
-# working tree. Keep its patch in the normal apply path while checking that it
-# targets the exact revision pinned by this Chromium DEPS file.
-apply_v8_patch() {
-  local v8_src="$SRC/v8"
-  local patch="$PATCHES/v8/0301-no-page-stack-formatter.patch"
-  local pinned_revision v8_revision
+# V8 and Dawn are nested gclient checkouts, not files in Chromium's root
+# Git tree. Apply each against the exact revision pinned in Chromium DEPS.
+apply_pinned_dependency_patch() {
+  local dependency="$1"
+  local revision_key="$2"
+  local patch="$3"
+  local name="$4"
+  local dependency_src="$SRC/$dependency"
+  local pinned_revision dependency_revision
 
-  [ -d "$v8_src" ] || {
-    echo "!! No V8 checkout at $v8_src. Run gclient sync first." >&2
+  [ -d "$dependency_src" ] || {
+    echo "!! No $name checkout at $dependency_src. Run gclient sync first." >&2
     return 1
   }
   [ -f "$patch" ] || {
-    echo "!! Missing V8 patch $patch" >&2
+    echo "!! Missing $name patch $patch" >&2
     return 1
   }
 
   pinned_revision=$(sed -nE \
-    "s/^[[:space:]]*'v8_revision':[[:space:]]*'([0-9a-f]{40})'.*/\\1/p" \
+    "s/^[[:space:]]*'${revision_key}':[[:space:]]*'([0-9a-f]{40})'.*/\\1/p" \
     "$SRC/DEPS")
   [ -n "$pinned_revision" ] || {
-    echo "!! Could not read the V8 revision from $SRC/DEPS" >&2
+    echo "!! Could not read the $name revision from $SRC/DEPS" >&2
     return 1
   }
   [ "$(printf '%s\n' "$pinned_revision" | wc -l | tr -d ' ')" = 1 ] || {
-    echo "!! Expected exactly one V8 revision in $SRC/DEPS" >&2
+    echo "!! Expected exactly one $name revision in $SRC/DEPS" >&2
     return 1
   }
 
-  v8_revision=$(git -C "$v8_src" rev-parse HEAD)
-  if [ "$v8_revision" != "$pinned_revision" ]; then
-    echo "!! V8 checkout is $v8_revision, but Chromium DEPS pins $pinned_revision" >&2
-    echo "!! Run gclient sync before applying the V8 patch." >&2
+  dependency_revision=$(git -C "$dependency_src" rev-parse HEAD)
+  if [ "$dependency_revision" != "$pinned_revision" ]; then
+    echo "!! $name checkout is $dependency_revision, but Chromium DEPS pins $pinned_revision" >&2
+    echo "!! Run gclient sync before applying the $name patch." >&2
     return 1
   fi
-  echo "==> V8 revision matches Chromium DEPS: $v8_revision"
+  echo "==> $name revision matches Chromium DEPS: $dependency_revision"
 
-  if git -C "$v8_src" apply --check "$patch" 2>/dev/null; then
+  if git -C "$dependency_src" apply --check "$patch" 2>/dev/null; then
     if [ "$CHECK_ONLY" -eq 1 ]; then
       echo "   ok $(basename "$patch") (dry run)"
     else
-      git -C "$v8_src" apply "$patch"
+      git -C "$dependency_src" apply "$patch"
       echo "   ok $(basename "$patch")"
     fi
-  elif git -C "$v8_src" apply --reverse --check "$patch" 2>/dev/null; then
+  elif git -C "$dependency_src" apply --reverse --check "$patch" 2>/dev/null; then
     echo "   ok $(basename "$patch") (already applied)"
   else
-    echo "   !! $(basename "$patch") does not apply to the pinned V8 checkout" >&2
-    echo "!! Rebase the V8 patch against $pinned_revision before building." >&2
+    echo "   !! $(basename "$patch") does not apply to the pinned $name checkout" >&2
+    echo "!! Rebase the $name patch against $pinned_revision before building." >&2
     return 1
   fi
 }
 
+apply_v8_patch() {
+  apply_pinned_dependency_patch \
+    v8 v8_revision "$PATCHES/v8/0301-no-page-stack-formatter.patch" V8
+}
+
+apply_dawn_patch() {
+  apply_pinned_dependency_patch \
+    third_party/dawn dawn_revision \
+    "$PATCHES/dawn/0912-windows-subst-paths-in-dawn-generator.patch" Dawn
+}
+
 if [ "$V8_ONLY" -eq 1 ]; then
   apply_v8_patch
+  exit $?
+fi
+
+if [ "$DAWN_ONLY" -eq 1 ]; then
+  apply_dawn_patch
   exit $?
 fi
 
@@ -185,3 +211,4 @@ fi
 
 echo "==> Series applied cleanly (${#series[@]} patches, ${#missing[@]} missing)"
 apply_v8_patch
+apply_dawn_patch
