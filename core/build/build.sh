@@ -78,17 +78,6 @@ case "$TARGET" in
       exit 1 ;;
     esac
 
-    # PiBrowse's icons into the tree, every time. Nothing did this on Windows until
-    # 0.2.4: link-icons.sh is macOS-only, so every Windows core wore Chromium's
-    # icon on the taskbar. Cheap and idempotent -- the files are regenerated
-    # from assets/icon.png and ninja only relinks what they feed.
-    echo "==> PiBrowse icons (link-icons-windows.ps1)"
-    powershell.exe -NoProfile -ExecutionPolicy Bypass \
-      -File "$(cygpath -w "$CORE_DIR/build/link-icons-windows.ps1")" || {
-      echo "!! could not put PiBrowse's icons into the tree; refusing to build a Chromium-branded core" >&2
-      exit 1
-    }
-
     # Point Chromium at Visual Studio by hand, because it cannot find it itself
     # from here.
     #
@@ -126,6 +115,33 @@ case "$TARGET" in
       echo "!! 'Desktop development with C++' workload, or set vs2022_install." >&2
       exit 1
     fi
+
+    # vcvarsall selects this toolset by default. The C++ workload alone omits
+    # ATL: GN still succeeds, then base/win/atl_throw.cc fails much later.
+    # Check the selected toolset before touching icons or generating the graph.
+    vc_tools="$(cygpath -u "$vs2022_install")/VC"
+    vc_version_file="$vc_tools/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt"
+    if [ ! -f "$vc_version_file" ]; then
+      echo "!! Missing MSVC toolset version file: $vc_version_file" >&2
+      echo "!! Install the Visual Studio 2022 Desktop development with C++ workload." >&2
+      exit 1
+    fi
+    vc_version="$(tr -d '\r\n' < "$vc_version_file")"
+    atl_root="$vc_tools/Tools/MSVC/$vc_version/atlmfc"
+    if [ ! -f "$atl_root/include/atldef.h" ] || [ ! -f "$atl_root/lib/x64/atls.lib" ]; then
+      echo "!! MSVC $vc_version is missing the x64 ATL headers or libraries." >&2
+      echo "!! In Visual Studio Installer, add Microsoft.VisualStudio.Component.VC.ATLMFC." >&2
+      exit 1
+    fi
+    echo "==> MSVC $vc_version ATL headers and x64 library found"
+
+    # Regenerate the approved browser artwork after toolchain prerequisites pass.
+    echo "==> PiBrowse icons (link-icons-windows.ps1)"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass \
+      -File "$(cygpath -w "$CORE_DIR/build/link-icons-windows.ps1")" || {
+      echo "!! could not put PiBrowse's icons into the tree; refusing to build a Chromium-branded core" >&2
+      exit 1
+    }
     if [ -z "${WINDOWSSDKDIR:-}" ] && [ -d "/c/Program Files (x86)/Windows Kits/10" ]; then
       export WINDOWSSDKDIR="$(cygpath -w "/c/Program Files (x86)/Windows Kits/10")"
     fi
