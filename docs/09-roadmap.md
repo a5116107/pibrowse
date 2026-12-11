@@ -274,10 +274,12 @@ Cross-origin OOPIF проба умеет с 22.09.2026 — см. фазу 0.
       after preview.
 
       Patch checks pass in dependency order: 48 Chromium patches plus the exact
-      DEPS-pinned V8 patch; the refreshed V8 patch also passes standard reverse
-      application. The six isolated patch-applicator tests pass. Missing MSVC ATL
-      is resolved and build.sh checks it before generating assets/GN. Remaining
-      work: build the complete Chromium 157 browser and execute
+      DEPS-pinned V8 patch and Dawn patch; both nested dependencies are checked
+      against their Chromium DEPS revisions. The eight isolated patch-applicator
+      tests pass. Dawn patch `0912` canonicalizes its script path on Windows
+      subst drives. Missing MSVC ATL is resolved and build.sh checks it before
+      generating assets/GN. Remaining work: finish the resumed cached Chromium
+      157 build and execute
       `core/verify/verify-0301.py` against that binary. Installed Fury Chromium
       `158.0.8127.89` fails the enhanced gate as expected (3/6); this is separate
       negative evidence and does not close the Chromium 157 criterion.
