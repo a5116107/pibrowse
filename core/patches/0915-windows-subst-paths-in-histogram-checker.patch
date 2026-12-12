@@ -2,8 +2,7 @@ diff --git a/tools/metrics/histograms/generate_expired_histograms_array.py b/too
 index 97cfddb848..415c10e073 100755
 --- a/tools/metrics/histograms/generate_expired_histograms_array.py
 +++ b/tools/metrics/histograms/generate_expired_histograms_array.py
-@@ -248,14 +248,22 @@ def _GenerateFileContent(
-   return header_file_content
+@@ -249,12 +249,20 @@ def _GenerateFileContent(
  
  
 +def _CanonicalizePaths(paths: Iterable[str]) -> set[str]:
@@ -27,21 +26,17 @@ index 97cfddb848..415c10e073 100755
 +    platform_set = _CanonicalizePaths(platform_xmls)
      if not (inputs_set & platform_set):
        expected_set -= platform_set
-   to_add = expected_set - inputs_set
 diff --git a/tools/metrics/histograms/generate_expired_histograms_array_unittest.py b/tools/metrics/histograms/generate_expired_histograms_array_unittest.py
 index a550a16dd3..3948f339f5 100755
 --- a/tools/metrics/histograms/generate_expired_histograms_array_unittest.py
 +++ b/tools/metrics/histograms/generate_expired_histograms_array_unittest.py
-@@ -5,6 +5,7 @@
- 
+@@ -6,4 +6,5 @@
  import datetime
  import unittest
 +from unittest import mock
  import xml.dom.minidom
  
- import setup_modules  # pylint: disable=unused-import
-@@ -227,6 +228,36 @@ class ExpiredHistogramsTest(unittest.TestCase):
-     self.assertEqual({common_inputs[0]}, to_add)
+@@ -228,4 +229,34 @@ class ExpiredHistogramsTest(unittest.TestCase):
      self.assertEqual(set(), to_remove)
  
 +  def testCheckUnsyncedHistogramsCanonicalizesSubstPathAliases(self) -> None:
@@ -76,4 +71,3 @@ index a550a16dd3..3948f339f5 100755
 +
  
  if __name__ == '__main__':
-   unittest.main()
