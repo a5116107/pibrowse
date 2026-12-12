@@ -14,6 +14,9 @@ CORE = Path(__file__).resolve().parents[1]
 V8_PATCH = CORE / "patches" / "v8" / "0301-no-page-stack-formatter.patch"
 DAWN_PATCH = CORE / "patches" / "dawn" / "0912-windows-subst-paths-in-dawn-generator.patch"
 BINDING_PATCH = CORE / "patches" / "0913-windows-limit-blink-binding-workers.patch"
+INSPECTOR_PATCH = (
+    CORE / "patches" / "0914-windows-subst-paths-in-inspector-protocol.patch"
+)
 
 
 def git(path, *args):
@@ -65,6 +68,7 @@ class ApplySeriesAcceptance(unittest.TestCase):
         (self.patches / "dawn").mkdir(parents=True)
         shutil.copy2(DAWN_PATCH, self.patches / "dawn" / DAWN_PATCH.name)
         shutil.copy2(BINDING_PATCH, self.patches / BINDING_PATCH.name)
+        shutil.copy2(INSPECTOR_PATCH, self.patches / INSPECTOR_PATCH.name)
         self.source = self.core / "src"
         self.source.mkdir()
         git(self.source, "init", "-q")
@@ -139,6 +143,23 @@ class ApplySeriesAcceptance(unittest.TestCase):
         )
         self.binding_queue.write_bytes(self.binding_source.encode("utf-8"))
 
+        self.inspector_generator = (
+            self.source
+            / "third_party"
+            / "inspector_protocol"
+            / "code_generator.py"
+        )
+        self.inspector_generator.parent.mkdir(parents=True)
+        self.inspector_source = "\n" * 757 + (
+            "    # ones (the jinja templates, from realpath(__file__)). Make every path\n"
+            "    # relative to the cwd (the output dir, which is what depfile paths resolve\n"
+            "    # against) so the depfile doesn't embed the checkout location.\n"
+            "    deps = sorted(os.path.relpath(p) for p in source_set)\n"
+            "    with open(deps_filename, \"w\") as deps_file:\n"
+            "      deps_file.write(\"%s: %s\\n\" % (stamp_filename, \" \".join(deps)))\n\n"
+        )
+        self.inspector_generator.write_bytes(self.inspector_source.encode("utf-8"))
+
         (self.source / "DEPS").write_bytes(
             (
                 "vars = {\n"
@@ -155,6 +176,7 @@ class ApplySeriesAcceptance(unittest.TestCase):
             "DEPS",
             "third_party/dawn",
             "third_party/blink",
+            "third_party/inspector_protocol",
         )
         git(self.source, "commit", "-q", "-m", "fixture Chromium pin")
 
@@ -169,6 +191,7 @@ class ApplySeriesAcceptance(unittest.TestCase):
             b"001-first.patch\n"
             b"002-dependent.patch\n"
             b"0913-windows-limit-blink-binding-workers.patch\n"
+            b"0914-windows-subst-paths-in-inspector-protocol.patch\n"
         )
         self.scratch = self.root / "scratch"
         self.scratch.mkdir()
@@ -191,6 +214,9 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assertEqual(self.dawn_script.read_bytes(), self.dawn_source.encode("utf-8"))
         self.assertEqual(git(self.dawn, "status", "--porcelain"), "")
         self.assertEqual(self.binding_queue.read_text(encoding="utf-8"), self.binding_source)
+        self.assertEqual(
+            self.inspector_generator.read_bytes(), self.inspector_source.encode("utf-8")
+        )
         self.assertEqual(git(self.source, "status", "--porcelain"), "")
 
     def test_check_applies_dependent_patches_in_order_without_mutation(self):
@@ -200,6 +226,7 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assertIn("ok 001-first.patch (dry run)", result.stdout)
         self.assertIn("ok 002-dependent.patch (dry run)", result.stdout)
         self.assertIn("ok 0913-windows-limit-blink-binding-workers.patch (dry run)", result.stdout)
+        self.assertIn("ok 0914-windows-subst-paths-in-inspector-protocol.patch (dry run)", result.stdout)
         self.assertIn("ok 0301-no-page-stack-formatter.patch (dry run)", result.stdout)
         self.assertIn("ok 0912-windows-subst-paths-in-dawn-generator.patch (dry run)", result.stdout)
         self.assert_checkout_unchanged()
@@ -227,6 +254,9 @@ class ApplySeriesAcceptance(unittest.TestCase):
             "self._pool_size = min(self._pool_size, 4)",
             self.binding_queue.read_text(encoding="utf-8"),
         )
+        inspector_generator = self.inspector_generator.read_text(encoding="utf-8")
+        self.assertIn("build_dir = os.path.realpath(os.getcwd())", inspector_generator)
+        self.assertIn("os.path.relpath(os.path.realpath(p), build_dir)", inspector_generator)
         self.assertEqual(
             self.dawn_script.read_bytes(),
             self.dawn_source.replace(

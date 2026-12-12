@@ -1,0 +1,19 @@
+diff --git a/third_party/inspector_protocol/code_generator.py b/third_party/inspector_protocol/code_generator.py
+index 259313e258..9eb5aa82a5 100755
+--- a/third_party/inspector_protocol/code_generator.py
++++ b/third_party/inspector_protocol/code_generator.py
+@@ -758,7 +758,13 @@ def main():
+     # ones (the jinja templates, from realpath(__file__)). Make every path
+     # relative to the cwd (the output dir, which is what depfile paths resolve
+     # against) so the depfile doesn't embed the checkout location.
+-    deps = sorted(os.path.relpath(p) for p in source_set)
++    # Resolve SUBST drive aliases from both the inputs and cwd before
++    # computing depfile paths. Windows rejects relpath across the physical
++    # checkout drive and the drive alias used to run Ninja.
++    build_dir = os.path.realpath(os.getcwd())
++    deps = sorted(
++        os.path.relpath(os.path.realpath(p), build_dir) for p in source_set
++    )
+     with open(deps_filename, "w") as deps_file:
+       deps_file.write("%s: %s\n" % (stamp_filename, " ".join(deps)))
+ 

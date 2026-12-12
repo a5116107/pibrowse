@@ -891,3 +891,6 @@
 
 # Bound nested Blink worker pools so parallel Ninja actions fit Windows memory.
 0913-windows-limit-blink-binding-workers.patch
+
+# Normalize Windows SUBST paths before Inspector Protocol depfile generation.
+0914-windows-subst-paths-in-inspector-protocol.patch

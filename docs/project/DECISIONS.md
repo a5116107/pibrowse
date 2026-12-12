@@ -272,3 +272,14 @@ patch dry run pass, and the resumed Ninja log records
 the build continued beyond 5,397 actions. Eight isolated patch-applicator tests
 pass, including correct pin enforcement and apply/recheck behavior. The complete
 Chrome target and the six browser runtime assertions remain open.
+
+
+## 2026-12-12 — normalize Windows SUBST paths in Inspector Protocol depfiles
+
+The next Windows retry reached Inspector Protocol generation and failed when
+`os.path.relpath()` combined the physical `H:` template paths with Ninja's `S:`
+working directory. Patch `0914` resolves every source path and the working
+directory with `os.path.realpath()` before building relative depfile entries.
+The real S:/H: path fixture passes, the full 50-patch dry run passes with pinned
+V8 and Dawn checks, and the patch applicator suite passes 8/8. The regenerated
+Inspector Protocol action and full Chromium 157 runtime acceptance remain open.
