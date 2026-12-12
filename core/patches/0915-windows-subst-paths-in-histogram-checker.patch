@@ -1,0 +1,79 @@
+diff --git a/tools/metrics/histograms/generate_expired_histograms_array.py b/tools/metrics/histograms/generate_expired_histograms_array.py
+index 97cfddb848..415c10e073 100755
+--- a/tools/metrics/histograms/generate_expired_histograms_array.py
++++ b/tools/metrics/histograms/generate_expired_histograms_array.py
+@@ -248,14 +248,22 @@ def _GenerateFileContent(
+   return header_file_content
+ 
+ 
++def _CanonicalizePaths(paths: Iterable[str]) -> set[str]:
++  """Returns physical paths with SUBST aliases resolved."""
++  return {os.path.realpath(path) for path in paths}
++
++
+ def CheckUnsyncedHistograms(inputs: Iterable[str]) -> tuple[set[str], set[str]]:
+   """Checks whether --inputs matches |histogram_paths.HISTOGRAMS_XMLS|."""
+-  expected_set = set(
++  expected_set = _CanonicalizePaths(
+     histogram_paths.HISTOGRAMS_XMLS + histogram_paths.VARIANTS_XMLS
+   )
+-  inputs_set = set(os.path.abspath(input) for input in inputs)
++  # GN's S: SUBST path and Python's physical H: source path can name the same
++  # checkout. Compare their resolved paths, or a valid build appears to omit
++  # every histogram input.
++  inputs_set = _CanonicalizePaths(inputs)
+   for platform_xmls in histogram_paths.PLATFORM_HISTOGRAMS_XMLS:
+-    platform_set = set(platform_xmls)
++    platform_set = _CanonicalizePaths(platform_xmls)
+     if not (inputs_set & platform_set):
+       expected_set -= platform_set
+   to_add = expected_set - inputs_set
+diff --git a/tools/metrics/histograms/generate_expired_histograms_array_unittest.py b/tools/metrics/histograms/generate_expired_histograms_array_unittest.py
+index a550a16dd3..3948f339f5 100755
+--- a/tools/metrics/histograms/generate_expired_histograms_array_unittest.py
++++ b/tools/metrics/histograms/generate_expired_histograms_array_unittest.py
+@@ -5,6 +5,7 @@
+ 
+ import datetime
+ import unittest
++from unittest import mock
+ import xml.dom.minidom
+ 
+ import setup_modules  # pylint: disable=unused-import
+@@ -227,6 +228,36 @@ class ExpiredHistogramsTest(unittest.TestCase):
+     self.assertEqual({common_inputs[0]}, to_add)
+     self.assertEqual(set(), to_remove)
+ 
++  def testCheckUnsyncedHistogramsCanonicalizesSubstPathAliases(self) -> None:
++    physical_root = r'H:\chromium\src'
++    subst_root = r'S:\core\src'
++    relative_path = r'\tools\metrics\histograms\metadata\sample\histograms.xml'
++    expected = physical_root + relative_path
++    aliased_input = subst_root + relative_path
++
++    def resolve_subst(path):
++      if path.startswith(subst_root):
++        return physical_root + path[len(subst_root):]
++      return path
++
++    histogram_paths = generate_expired_histograms_array.histogram_paths
++    with (
++      mock.patch.object(histogram_paths, 'HISTOGRAMS_XMLS', [expected]),
++      mock.patch.object(histogram_paths, 'VARIANTS_XMLS', []),
++      mock.patch.object(histogram_paths, 'PLATFORM_HISTOGRAMS_XMLS', ()),
++      mock.patch.object(
++        generate_expired_histograms_array.os.path,
++        'realpath',
++        side_effect=resolve_subst,
++      ),
++    ):
++      self.assertEqual(
++        (set(), set()),
++        generate_expired_histograms_array.CheckUnsyncedHistograms(
++          [aliased_input]
++        ),
++      )
++
+ 
+ if __name__ == '__main__':
+   unittest.main()

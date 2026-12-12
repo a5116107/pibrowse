@@ -295,3 +295,16 @@ PiBrowse 157 core into Fury or redirecting Fury.lnk to the older PiBrowse shell
 would break that version pairing. Preserve the Fury shortcut and all 18 current
 profiles. Complete PiBrowse 157 build/runtime qualification first; change a
 desktop entry only when its matching PiBrowse manager and data path are verified.
+
+
+## 2026-12-12 — compare histogram inputs by physical Windows path
+
+The resumed Windows Chromium build reached
+`//chrome/browser/metrics:expired_histograms_array` and its checker rejected all
+histogram inputs as out of sync. GN ran from the S: SUBST alias while Python
+loaded `histogram_paths` from the physical H: path; `os.path.abspath()` kept the
+two drive spellings distinct. Patch 0915 resolves expected inputs, generated
+inputs and platform groups with `os.path.realpath()`. The focused generator
+suite passes 8/8, the exact Ninja action passes 1/1, and all 51 Chromium patches
+dry-run with the pinned V8 and Dawn checks. The full Chrome build and 0301
+browser gate remain open.

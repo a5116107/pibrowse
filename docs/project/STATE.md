@@ -2,14 +2,17 @@
 
 <!-- resume:start -->
 Task=Windows-only global acceptance; repo=pibrowse/main. Plan=docs/superpowers/plans/2026-12-10-profile-history-and-site-data.md; V8=docs/09-roadmap.md#0301.
-Authorized=commit/push verified source to owned origin a5116107/pibrowse; upstream fetch-only. Local Windows app/core install and closing the one active browser environment are authorized. No PR/release/deploy/signing. Preserve AGPL/NOTICE and all 18 existing user profiles.
-Build=Chromium 157.0.8103.39; V8 pin 440c1c463e2e528c309af5067952e7b11631507f. SDK 10.0.28000.2957 and ATL installed. Reuse S:/core/src/out/windows-x64.noindex. Dawn S:/H: paths fixed by 0912; Blink pools bounded by 0913; Inspector Protocol depfile paths fixed by 0914 after a second cross-drive failure at 588/34,720. Focused pool tests 2/2, apply-series tests 8/8, and full 50-patch dry-run plus pinned V8/Dawn checks pass. Latest Ninja run exited 1 at action 19,510/26,812; no process remains, and previous build-progress.log is stale. Bundled Python 3.11.9 path fix was active. Resume same cache with full output captured to build-progress.log to identify the failing action. Then fix it and run verify-0301.py. Installed 158.0.8127.89 negative gate 3/6; Chromium 157 acceptance remains open.
-Desktop=OneDrive/桌面/Fury.lnk targets Fury 0.7.3, which requires core 158. PiBrowse 0.5.5 requires 157; its Windows shell and NSIS 0.5.5 package are built under target/release but not installed. Fury shell/two agents live; 13 Chrome processes map to one profile directory. Read-only DB has 18 profiles; every profile's Last Version marker is 158.0.8127.89. PiBrowse profile/proxy columns match, and newer Android/proxy-pool tables must be retained. Do not replace shared core 158 with 157 or redirect the shortcut; Chromium 157 sees a higher-version user-data marker and downgrade compatibility is unproven. Keep all 18 profiles/caches. Desktop update requires a 158-compatible PiBrowse core or a separately approved data-migration route.
-V8=Exact-pin syntax compile, rebuilt inspector-test, expanded tests 8/8. TypeScript tests 5/5; patch 0911 fixes H:/S: canonical paths and cr_elements build_ts passed at action 1464. Dawn and V8 pinned dependency checks pass.
-Apply=dependency-ordered dry run and pinned V8/Dawn paths; isolated tests cover ordering, workspace preservation, real conflict, wrong pins, repeat apply and scratch cleanup.
-Site-data=code/build/tests and installed-core origin cleanup smoke pass. Desktop UI→Tauri→Agent remains open: isolated GUI launch denied before start; do not retry equivalent forms or use user profiles.
-Other waits=Windows personas: contributors; EV: release owner; MMDB: data/network owner (official download TLS handshake fails through fixed proxy); supplier exit: operator. Mac deferred. Delivery=owned origin/main; verify local/remote tip after each push using OpenSSL. Keep core/src/out cache and core/_bad_scm evidence.
+Authorized=commit/push to owned origin a5116107/pibrowse; upstream fetch-only. Local Windows install and closing one active browser are authorized. No PR/release/deploy/sign. Preserve AGPL/NOTICE and all 18 profiles.
+Build=Chromium157.0.8103.39; V8=440c1c463e2e528c309af5067952e7b11631507f; SDK10.0.28000.2957/ATL ready. Reuse S:/core/src/out/windows-x64.noindex. Fixes0911-0915 normalize H:/S:. Histogram tests8/8, exact action1/1, all51 patches dry-run and V8/Dawn pins pass. Resume same cache, capture build-progress.log, finish chrome, run verify-0301.py.
+Desktop=Fury.lnk→Fury0.7.3/core158; PiBrowse0.5.5/core157 NSIS built, not installed. All18 profiles have Last Version158; retain their DB tables/caches. Do not install157 or redirect shortcut while downgrade compatibility is unproven. Update needs a 158-compatible core or approved migration.
 <!-- resume:end -->
+
+## Current verification and waits
+
+V8=Exact-pin syntax compile, rebuilt inspector-test, tests8/8. TypeScript tests5/5; 0911 H:/S: fix and cr_elements build_ts passed at action1464. Dawn/V8 pins pass.
+Apply=51-patch dry-run and pinned V8/Dawn checks pass; applicator tests cover order, workspace, conflict, wrong pins and cleanup.
+Site-data=code/build/tests and installed-core origin cleanup smoke pass. Desktop UI→Tauri→Agent remains open: isolated GUI launch was denied before start; don't retry equivalent forms or use user profiles.
+Other waits=Windows personas need contributor samples; EV signing needs release owner; DB-IP needs data/network access (official TLS probe failed through fixed proxy); supplier exit needs operator. Mac deferred. Delivery=origin/main; verify SHA after push. Reuse core cache and core/_bad_scm evidence.
 
 ## Goal and acceptance
 

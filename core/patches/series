@@ -894,3 +894,6 @@
 
 # Normalize Windows SUBST paths before Inspector Protocol depfile generation.
 0914-windows-subst-paths-in-inspector-protocol.patch
+
+# Normalize Windows SUBST paths before histogram input synchronization checks.
+0915-windows-subst-paths-in-histogram-checker.patch
