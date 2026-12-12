@@ -3,7 +3,7 @@
 <!-- resume:start -->
 Task=Windows-only global acceptance; repo=pibrowse/main. Plan=docs/superpowers/plans/2026-12-10-profile-history-and-site-data.md; V8=docs/09-roadmap.md#0301.
 Authorized=commit/push to owned origin a5116107/pibrowse; upstream fetch-only. Local Windows install and closing one active browser are authorized. No PR/release/deploy/sign. Preserve AGPL/NOTICE and all 18 profiles.
-Build=Chromium157.0.8103.39; V8=440c1c463e2e528c309af5067952e7b11631507f; SDK10.0.28000.2957/ATL ready. Reuse S:/core/src/out/windows-x64.noindex. Fixes0911-0915 normalize H:/S:. Histogram tests8/8, exact action1/1, all51 patches dry-run and V8/Dawn pins pass. Resume same cache, capture build-progress.log, finish chrome, run verify-0301.py.
+Build=Chromium157.0.8103.39; V8=440c1c463e2e528c309af5067952e7b11631507f; SDK10.0.28000.2957/ATL ready. Reuse S:/core/src/out/windows-x64.noindex. Fixes0911-0915 normalize H:/S:. Histogram tests8/8/action1/1; 51 patches and V8/Dawn pins pass. Active Ninja session32255 PID39464 -j6; resumed 1/6879 with Chromium Python3.11 and build-progress.log capture. Finish chrome then verify-0301.py.
 Desktop=Fury.lnk→Fury0.7.3/core158; PiBrowse0.5.5/core157 NSIS built, not installed. All18 profiles have Last Version158; retain their DB tables/caches. Do not install157 or redirect shortcut while downgrade compatibility is unproven. Update needs a 158-compatible core or approved migration.
 <!-- resume:end -->
 
