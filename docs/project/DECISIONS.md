@@ -283,3 +283,15 @@ directory with `os.path.realpath()` before building relative depfile entries.
 The real S:/H: path fixture passes, the full 50-patch dry run passes with pinned
 V8 and Dawn checks, and the patch applicator suite passes 8/8. The regenerated
 Inspector Protocol action and full Chromium 157 runtime acceptance remain open.
+
+
+## 2026-12-12 — keep desktop launchers aligned with their core versions
+
+The existing desktop shortcut targets the installed Fury 0.7.3 manager. The
+separate Fury Fork source is also 0.7.3 and pins Chromium 158. The current
+PiBrowse source checkout is 0.5.5 and pins Chromium 157. The installed Fury
+Agent reports Chromium 158 as current (`core_outdated=null`), so installing the
+PiBrowse 157 core into Fury or redirecting Fury.lnk to the older PiBrowse shell
+would break that version pairing. Preserve the Fury shortcut and all 18 current
+profiles. Complete PiBrowse 157 build/runtime qualification first; change a
+desktop entry only when its matching PiBrowse manager and data path are verified.
