@@ -44,6 +44,22 @@ export PATH="$CORE_DIR/depot_tools:$PATH"
 export DEPOT_TOOLS_UPDATE=0
 DEPOT_TOOLS="$CORE_DIR/depot_tools"
 
+# Chromium's Windows generator invokes `python3` from generated batch files.
+# On Windows, the Microsoft Store execution alias can win PATH resolution even
+# when a different `python` is installed, producing a misleading "Python was
+# not found" failure hundreds of actions into the build. Prefer the host Python
+# that Chromium fetched for this checkout, scoped to this build process only.
+if [[ "$TARGET" == windows-x64* ]]; then
+  CHROMIUM_PYTHON_BIN="$SRC/third_party/cpython3/host/bin"
+  if [ ! -f "$CHROMIUM_PYTHON_BIN/python3.exe" ]; then
+    echo "!! Chromium host Python is missing: $CHROMIUM_PYTHON_BIN/python3.exe" >&2
+    echo "!! Run gclient sync before building the Windows target." >&2
+    exit 1
+  fi
+  export PATH="$CHROMIUM_PYTHON_BIN:$PATH"
+  echo "==> Using Chromium host Python: $CHROMIUM_PYTHON_BIN/python3.exe"
+fi
+
 # --- one-time depot_tools bootstrap -----------------------------------------
 # gn and friends need python3_bin_reldir.txt, which only appears after a
 # bootstrap. DEPOT_TOOLS_UPDATE=0 (kept, for reproducible builds) suppresses the
