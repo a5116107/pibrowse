@@ -279,9 +279,13 @@ Cross-origin OOPIF проба умеет с 22.09.2026 — см. фазу 0.
       tests pass. Dawn patch `0912` canonicalizes its script path on Windows
       subst drives; the resumed Ninja build executed
       `//third_party/dawn/src/tint:generate_sources` at action 1007 and continued
-      past it without the cross-drive error. Missing MSVC ATL is resolved and
-      build.sh checks it before generating assets/GN. Remaining work: finish the
-      resumed cached Chromium 157 build and execute
+      past it without the cross-drive error. A subsequent build retry stopped
+      in Blink bindings with `MemoryError`: each concurrent Ninja action spawned
+      a Windows pool sized to all 20 reported CPUs. Patch `0913` bounds each
+      Windows pool at four; its focused tests pass 2/2 and the full 49-patch
+      dry-run passes. The resumed build is verifying that recovery. Missing
+      MSVC ATL is resolved and build.sh checks it before generating assets/GN.
+      Remaining work: finish the cached Chromium 157 build and execute
       `core/verify/verify-0301.py` against that binary. Installed Fury Chromium
       `158.0.8127.89` fails the enhanced gate as expected (3/6); this is separate
       negative evidence and does not close the Chromium 157 criterion.

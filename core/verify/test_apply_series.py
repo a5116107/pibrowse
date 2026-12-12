@@ -13,6 +13,7 @@ import unittest
 CORE = Path(__file__).resolve().parents[1]
 V8_PATCH = CORE / "patches" / "v8" / "0301-no-page-stack-formatter.patch"
 DAWN_PATCH = CORE / "patches" / "dawn" / "0912-windows-subst-paths-in-dawn-generator.patch"
+BINDING_PATCH = CORE / "patches" / "0913-windows-limit-blink-binding-workers.patch"
 
 
 def git(path, *args):
@@ -63,6 +64,7 @@ class ApplySeriesAcceptance(unittest.TestCase):
         shutil.copy2(V8_PATCH, self.patches / "v8" / V8_PATCH.name)
         (self.patches / "dawn").mkdir(parents=True)
         shutil.copy2(DAWN_PATCH, self.patches / "dawn" / DAWN_PATCH.name)
+        shutil.copy2(BINDING_PATCH, self.patches / BINDING_PATCH.name)
         self.source = self.core / "src"
         self.source.mkdir()
         git(self.source, "init", "-q")
@@ -106,6 +108,37 @@ class ApplySeriesAcceptance(unittest.TestCase):
         git(self.dawn, "commit", "-q", "-m", "fixture Dawn pin")
         dawn_revision = git(self.dawn, "rev-parse", "HEAD")
 
+        self.binding_queue = (
+            self.source
+            / "third_party"
+            / "blink"
+            / "renderer"
+            / "bindings"
+            / "scripts"
+            / "bind_gen"
+            / "task_queue.py"
+        )
+        self.binding_queue.parent.mkdir(parents=True)
+        self.binding_source = (
+            "class TaskQueue(object):\n"
+            "    def __init__(self, single_process=False):\n"
+            "        if single_process:\n"
+            "            self._single_process = True\n"
+            "            self._pool_size = 1\n"
+            "            self._pool = None\n"
+            "        else:\n"
+            "            self._single_process = False\n"
+            "            self._pool_size = multiprocessing.cpu_count()\n"
+            "            if sys.platform == 'win32':\n"
+            "                # TODO(crbug.com/1190269) - we can't use more than 56\n"
+            "                # cores on Windows or Python3 may hang.\n"
+            "                self._pool_size = min(self._pool_size, 56)\n"
+            "            self._pool = multiprocessing.Pool(\n"
+            "                self._pool_size, package_initializer().init\n"
+            "            )\n"
+        )
+        self.binding_queue.write_bytes(self.binding_source.encode("utf-8"))
+
         (self.source / "DEPS").write_bytes(
             (
                 "vars = {\n"
@@ -114,7 +147,15 @@ class ApplySeriesAcceptance(unittest.TestCase):
                 "}\n"
             ).encode("ascii")
         )
-        git(self.source, "add", ".gitignore", "value.txt", "DEPS", "third_party/dawn")
+        git(
+            self.source,
+            "add",
+            ".gitignore",
+            "value.txt",
+            "DEPS",
+            "third_party/dawn",
+            "third_party/blink",
+        )
         git(self.source, "commit", "-q", "-m", "fixture Chromium pin")
 
         self.series = self.patches / "series"
@@ -124,7 +165,11 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.second.write_bytes(text_patch("value.txt", "middle", "after").encode("ascii"))
         v8_patch = self.patches / "v8" / V8_PATCH.name
         v8_patch.write_bytes(text_patch("marker.txt", "old", "new").encode("ascii"))
-        self.series.write_bytes(b"001-first.patch\n002-dependent.patch\n")
+        self.series.write_bytes(
+            b"001-first.patch\n"
+            b"002-dependent.patch\n"
+            b"0913-windows-limit-blink-binding-workers.patch\n"
+        )
         self.scratch = self.root / "scratch"
         self.scratch.mkdir()
 
@@ -145,6 +190,8 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assertEqual(git(self.source, "status", "--porcelain"), "")
         self.assertEqual(self.dawn_script.read_bytes(), self.dawn_source.encode("utf-8"))
         self.assertEqual(git(self.dawn, "status", "--porcelain"), "")
+        self.assertEqual(self.binding_queue.read_text(encoding="utf-8"), self.binding_source)
+        self.assertEqual(git(self.source, "status", "--porcelain"), "")
 
     def test_check_applies_dependent_patches_in_order_without_mutation(self):
         result = self.run_applicator("--check")
@@ -152,6 +199,7 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("ok 001-first.patch (dry run)", result.stdout)
         self.assertIn("ok 002-dependent.patch (dry run)", result.stdout)
+        self.assertIn("ok 0913-windows-limit-blink-binding-workers.patch (dry run)", result.stdout)
         self.assertIn("ok 0301-no-page-stack-formatter.patch (dry run)", result.stdout)
         self.assertIn("ok 0912-windows-subst-paths-in-dawn-generator.patch (dry run)", result.stdout)
         self.assert_checkout_unchanged()
@@ -175,6 +223,10 @@ class ApplySeriesAcceptance(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((self.source / "value.txt").read_text(encoding="utf-8"), "after\n")
         self.assertEqual((self.v8 / "marker.txt").read_text(encoding="utf-8"), "new\n")
+        self.assertIn(
+            "self._pool_size = min(self._pool_size, 4)",
+            self.binding_queue.read_text(encoding="utf-8"),
+        )
         self.assertEqual(
             self.dawn_script.read_bytes(),
             self.dawn_source.replace(

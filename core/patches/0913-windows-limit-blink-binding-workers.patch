@@ -1,0 +1,18 @@
+diff --git a/third_party/blink/renderer/bindings/scripts/bind_gen/task_queue.py b/third_party/blink/renderer/bindings/scripts/bind_gen/task_queue.py
+index 8cd5a8c832..868256afbe 100644
+--- a/third_party/blink/renderer/bindings/scripts/bind_gen/task_queue.py
++++ b/third_party/blink/renderer/bindings/scripts/bind_gen/task_queue.py
+@@ -40,9 +40,10 @@ class TaskQueue(object):
+             self._single_process = False
+             self._pool_size = multiprocessing.cpu_count()
+             if sys.platform == 'win32':
+-                # TODO(crbug.com/1190269) - we can't use more than 56
+-                # cores on Windows or Python3 may hang.
+-                self._pool_size = min(self._pool_size, 56)
++                # Ninja can run several bindings actions at once. Each action
++                # creates its own pool, so using every CPU in each pool can
++                # exhaust memory when Windows multiprocessing spawns workers.
++                self._pool_size = min(self._pool_size, 4)
+             self._pool = multiprocessing.Pool(
+                 self._pool_size, package_initializer().init
+             )

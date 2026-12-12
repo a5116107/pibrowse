@@ -888,3 +888,6 @@
 
 # Normalize Windows SUBST paths before TypeScript relative-path validation.
 0911-windows-subst-paths-in-typescript-check.patch
+
+# Bound nested Blink worker pools so parallel Ninja actions fit Windows memory.
+0913-windows-limit-blink-binding-workers.patch
