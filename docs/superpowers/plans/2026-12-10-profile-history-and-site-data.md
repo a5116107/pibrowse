@@ -63,7 +63,7 @@ network route, telemetry, migration or retention job is added.
   history row and HTTP cache remain. The installed-core/CDP half is now verified
   separately as described above. The remaining gap is driving the actual
   desktop UI and its Tauri IPC with an isolated local data directory; do not use
-  the nine existing user profiles. Owner: host runner; release: permit the
+  the 18 existing user profiles. Owner: host runner; release: permit the
   isolated Tauri/WebView2 launch command (the last attempt was rejected before
   process start) or provide an isolated Windows desktop session. Do not attach
   to the active user session or retry equivalent blocked command forms.
